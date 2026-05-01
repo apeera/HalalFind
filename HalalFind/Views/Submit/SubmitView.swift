@@ -1,0 +1,128 @@
+import SwiftUI
+
+struct SubmitView: View {
+    @Environment(RestaurantStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var submission = Submission()
+    @State private var isSubmitting = false
+    @State private var didSubmit = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            if didSubmit {
+                successView
+            } else {
+                formView
+            }
+        }
+    }
+
+    private var formView: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Know a hidden halal spot?")
+                        .font(.headline)
+                    Text("Tell us about a restaurant that has halal items but isn't widely known as a halal restaurant.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Restaurant Info") {
+                TextField("Restaurant Name *", text: $submission.restaurantName)
+                TextField("Address", text: $submission.restaurantAddress)
+                TextField("Phone Number", text: $submission.restaurantPhone)
+                    .keyboardType(.phonePad)
+            }
+
+            Section("Halal Details") {
+                Picker("Type", selection: $submission.halalStatus) {
+                    Text("Fully Halal").tag(HalalStatus.fullyHalal)
+                    Text("Partial / Hidden Halal").tag(HalalStatus.partialHalal)
+                }
+                .pickerStyle(.segmented)
+
+                if submission.halalStatus == .partialHalal {
+                    TextField("Which dishes are halal? (e.g. Grilled Chicken, Lamb Chops)", text: $submission.halalDishes, axis: .vertical)
+                        .lineLimit(3...5)
+                }
+            }
+
+            Section("Additional Notes") {
+                TextField("How did you find out? Any other details...", text: $submission.notes, axis: .vertical)
+                    .lineLimit(3...6)
+            }
+
+            if let error = errorMessage {
+                Section {
+                    Text(error)
+                        .foregroundStyle(.red)
+                        .font(.caption)
+                }
+            }
+
+            Section {
+                Button {
+                    Task { await submit() }
+                } label: {
+                    if isSubmitting {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Text("Submit")
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .fontWeight(.semibold)
+                    }
+                }
+                .disabled(submission.restaurantName.isEmpty || isSubmitting)
+                .tint(.green)
+            }
+        }
+        .navigationTitle("Add a Restaurant")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+        }
+    }
+
+    private var successView: some View {
+        VStack(spacing: 24) {
+            Spacer()
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 72))
+                .foregroundStyle(.green)
+            Text("Thank you!")
+                .font(.title)
+                .fontWeight(.bold)
+            Text("Your submission has been received and will be reviewed before being added to the app.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+            Spacer()
+            Button("Done") { dismiss() }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .padding(.bottom, 32)
+        }
+    }
+
+    private func submit() async {
+        isSubmitting = true
+        errorMessage = nil
+        do {
+            try await store.submit(submission)
+            didSubmit = true
+        } catch {
+            errorMessage = "Submission saved locally. It will sync when connected."
+            didSubmit = true
+        }
+        isSubmitting = false
+    }
+}

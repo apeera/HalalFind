@@ -1,0 +1,448 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC7F603645B94589B5BAC10 /* Restaurant.swift */; };
+		16106A1230674949D99908B4 /* MockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCDCBDDAA65C608C3866658 /* MockData.swift */; };
+		1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B9FBE25431FE8FC358B1FC /* LocationService.swift */; };
+		1CC0004B8B8CD5A19D9D8DA2 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 3DE93A486C654CB0BA039C48 /* Supabase */; };
+		2EACD93D599A4F2FFBC90BF3 /* SupabaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F008AA8CDB275FD2AF715220 /* SupabaseService.swift */; };
+		3CE0BA47C5B9DD84E510F5B5 /* RestaurantListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49465ADD2C74082C999F09E7 /* RestaurantListView.swift */; };
+		5DBFD2959163FBE2B2119D7A /* RestaurantStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */; };
+		5EF12322925E0ECBA6594932 /* RestaurantRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647E18E81B5084CE988C80CE /* RestaurantRowView.swift */; };
+		7205B50C91CBE6291909A62E /* RestaurantAnnotationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */; };
+		73BFB5802AF2BB593669A889 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E2CD785454B915316BB7AD /* FilterSheet.swift */; };
+		986A86196BD3EB0954CB9D00 /* RestaurantDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17F4285C79B908196D0951B /* RestaurantDetailView.swift */; };
+		ABA2B00258ECCF31B5894880 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */; };
+		CBAADE99C59B15A6CF20A70C /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84BFCAA8DC33AE2961B9F6B4 /* Config.swift */; };
+		E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CBD40796DBA10277E01E88 /* SubmitView.swift */; };
+		E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */; };
+		EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */; };
+		F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F33A15BA13CBF2BE499757 /* Submission.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		210F7797F821F7CCE0E95695 /* HalalFind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HalalFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		35CBD40796DBA10277E01E88 /* SubmitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitView.swift; sourceTree = "<group>"; };
+		38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantStore.swift; sourceTree = "<group>"; };
+		49465ADD2C74082C999F09E7 /* RestaurantListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantListView.swift; sourceTree = "<group>"; };
+		647E18E81B5084CE988C80CE /* RestaurantRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantRowView.swift; sourceTree = "<group>"; };
+		8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalalFindApp.swift; sourceTree = "<group>"; };
+		84BFCAA8DC33AE2961B9F6B4 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		91F33A15BA13CBF2BE499757 /* Submission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Submission.swift; sourceTree = "<group>"; };
+		A17F4285C79B908196D0951B /* RestaurantDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantDetailView.swift; sourceTree = "<group>"; };
+		A3E2CD785454B915316BB7AD /* FilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterSheet.swift; sourceTree = "<group>"; };
+		BCDEF64A846926D7BD6B5F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapContainerView.swift; sourceTree = "<group>"; };
+		CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		CFC7F603645B94589B5BAC10 /* Restaurant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Restaurant.swift; sourceTree = "<group>"; };
+		EDCDCBDDAA65C608C3866658 /* MockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockData.swift; sourceTree = "<group>"; };
+		F008AA8CDB275FD2AF715220 /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
+		F6B9FBE25431FE8FC358B1FC /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
+		FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantAnnotationView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8DE302644FD13A17B245CA7C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1CC0004B8B8CD5A19D9D8DA2 /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A994D4E52FEAB9B87FDB9AE /* HalalFind */ = {
+			isa = PBXGroup;
+			children = (
+				84BFCAA8DC33AE2961B9F6B4 /* Config.swift */,
+				8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */,
+				BCDEF64A846926D7BD6B5F87 /* Info.plist */,
+				25DF493EDB70C58BDFD397AE /* Models */,
+				A5E629B3C376659DC7BE4AEA /* Services */,
+				436D610D024A869628744E08 /* Views */,
+			);
+			path = HalalFind;
+			sourceTree = "<group>";
+		};
+		1F90D87319F8E54CDACC6C43 /* Submit */ = {
+			isa = PBXGroup;
+			children = (
+				35CBD40796DBA10277E01E88 /* SubmitView.swift */,
+			);
+			path = Submit;
+			sourceTree = "<group>";
+		};
+		25DF493EDB70C58BDFD397AE /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				CFC7F603645B94589B5BAC10 /* Restaurant.swift */,
+				91F33A15BA13CBF2BE499757 /* Submission.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		436D610D024A869628744E08 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */,
+				88B04EDCCAF52399E43AC878 /* Detail */,
+				63E072A61C472084A663B612 /* Filter */,
+				AA72F6220747DBC3DE519E0D /* List */,
+				E59CF0486761DFE58A97E120 /* Map */,
+				1F90D87319F8E54CDACC6C43 /* Submit */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		63E072A61C472084A663B612 /* Filter */ = {
+			isa = PBXGroup;
+			children = (
+				A3E2CD785454B915316BB7AD /* FilterSheet.swift */,
+			);
+			path = Filter;
+			sourceTree = "<group>";
+		};
+		88B04EDCCAF52399E43AC878 /* Detail */ = {
+			isa = PBXGroup;
+			children = (
+				A17F4285C79B908196D0951B /* RestaurantDetailView.swift */,
+			);
+			path = Detail;
+			sourceTree = "<group>";
+		};
+		9EE1706846058559B55012A7 = {
+			isa = PBXGroup;
+			children = (
+				0A994D4E52FEAB9B87FDB9AE /* HalalFind */,
+				AC568C0D289984225F2C4C4D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A5E629B3C376659DC7BE4AEA /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F6B9FBE25431FE8FC358B1FC /* LocationService.swift */,
+				EDCDCBDDAA65C608C3866658 /* MockData.swift */,
+				38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */,
+				F008AA8CDB275FD2AF715220 /* SupabaseService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		AA72F6220747DBC3DE519E0D /* List */ = {
+			isa = PBXGroup;
+			children = (
+				49465ADD2C74082C999F09E7 /* RestaurantListView.swift */,
+				647E18E81B5084CE988C80CE /* RestaurantRowView.swift */,
+			);
+			path = List;
+			sourceTree = "<group>";
+		};
+		AC568C0D289984225F2C4C4D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				210F7797F821F7CCE0E95695 /* HalalFind.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E59CF0486761DFE58A97E120 /* Map */ = {
+			isa = PBXGroup;
+			children = (
+				C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */,
+				FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */,
+			);
+			path = Map;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3A5F58B300B4D753A1D54340 /* HalalFind */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9516BE74149E98827110927B /* Build configuration list for PBXNativeTarget "HalalFind" */;
+			buildPhases = (
+				07A3E8A7C428020E0321644E /* Sources */,
+				8DE302644FD13A17B245CA7C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HalalFind;
+			packageProductDependencies = (
+				3DE93A486C654CB0BA039C48 /* Supabase */,
+			);
+			productName = HalalFind;
+			productReference = 210F7797F821F7CCE0E95695 /* HalalFind.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		08A7F553881D4BCB75F40C88 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = A6D14452AA78478A222BB858 /* Build configuration list for PBXProject "HalalFind" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9EE1706846058559B55012A7;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0EFEFC7A102E7B1C959A1A84 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AC568C0D289984225F2C4C4D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				3A5F58B300B4D753A1D54340 /* HalalFind */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		07A3E8A7C428020E0321644E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CBAADE99C59B15A6CF20A70C /* Config.swift in Sources */,
+				ABA2B00258ECCF31B5894880 /* ContentView.swift in Sources */,
+				73BFB5802AF2BB593669A889 /* FilterSheet.swift in Sources */,
+				E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */,
+				1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */,
+				EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */,
+				16106A1230674949D99908B4 /* MockData.swift in Sources */,
+				109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */,
+				7205B50C91CBE6291909A62E /* RestaurantAnnotationView.swift in Sources */,
+				986A86196BD3EB0954CB9D00 /* RestaurantDetailView.swift in Sources */,
+				3CE0BA47C5B9DD84E510F5B5 /* RestaurantListView.swift in Sources */,
+				5EF12322925E0ECBA6594932 /* RestaurantRowView.swift in Sources */,
+				5DBFD2959163FBE2B2119D7A /* RestaurantStore.swift in Sources */,
+				F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */,
+				E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */,
+				2EACD93D599A4F2FFBC90BF3 /* SupabaseService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		6E3629AEFA0D4E5F36009C7D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = HalalFind/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9094753E109CCFCA678D4F5B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DFA950A9221AA1834F59E755 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FF60F44F88C76D7440077ADD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = HalalFind/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9516BE74149E98827110927B /* Build configuration list for PBXNativeTarget "HalalFind" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6E3629AEFA0D4E5F36009C7D /* Debug */,
+				FF60F44F88C76D7440077ADD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A6D14452AA78478A222BB858 /* Build configuration list for PBXProject "HalalFind" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DFA950A9221AA1834F59E755 /* Debug */,
+				9094753E109CCFCA678D4F5B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0EFEFC7A102E7B1C959A1A84 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3DE93A486C654CB0BA039C48 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0EFEFC7A102E7B1C959A1A84 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 08A7F553881D4BCB75F40C88 /* Project object */;
+}

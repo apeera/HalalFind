@@ -1,0 +1,45 @@
+# Xcode
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.moved-aside
+*.orig
+
+# Swift Package Manager
+.build/
+.swiftpm/
+*.resolved
+
+# Secrets — never commit
+HalalFind/Config.swift
+.env
+*.env.local
+secrets.json
+
+# CocoaPods (if used later)
+Pods/
+Podfile.lock
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+venv/
+.venv/
+
+# Claude Code
+.claude/
