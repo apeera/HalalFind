@@ -173,7 +173,7 @@ enum MockData {
             alcoholServed: false, sharedKitchen: false,
             halalDishes: ["Grilled Chicken Bowl", "Chicken Burrito"],
             cuisineType: "Healthy / Fast Casual", priceRange: .moderate,
-            verifiedBy: .aiVerified, confidenceScore: 0.8,
+            verifiedBy: .aiCall, confidenceScore: 0.8,
             website: nil,
             notes: "Confirmed halal chicken supplier. Staff verified via AI call.",
             reportCount: 0
