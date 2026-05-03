@@ -1,5 +1,16 @@
 import SwiftUI
 
+private extension Array where Element == Restaurant {
+    func sortedByDistance(using locationService: LocationService) -> [Restaurant] {
+        guard locationService.userLocation != nil else { return self }
+        return sorted { lhs, rhs in
+            let distLhs = locationService.distance(to: lhs) ?? .greatestFiniteMagnitude
+            let distRhs = locationService.distance(to: rhs) ?? .greatestFiniteMagnitude
+            return distLhs < distRhs
+        }
+    }
+}
+
 struct RestaurantListView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(LocationService.self) private var locationService
@@ -13,7 +24,7 @@ struct RestaurantListView: View {
             } else if store.filteredRestaurants.isEmpty {
                 emptyState
             } else {
-                List(store.filteredRestaurants) { restaurant in
+                List(store.filteredRestaurants.sortedByDistance(using: locationService)) { restaurant in
                     NavigationLink(destination: RestaurantDetailView(restaurant: restaurant)) {
                         RestaurantRowView(
                             restaurant: restaurant,

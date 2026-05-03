@@ -197,8 +197,7 @@ enum MockData {
     ]
 
     static let cuisineTypes: [String] = [
-        "Middle Eastern", "American / Fast Food", "Mediterranean",
-        "Lebanese", "Pakistani", "Indian", "Turkish", "Steakhouse",
-        "Seafood", "Healthy / Fast Casual", "Israeli / Middle Eastern"
+        "Pakistani", "Indian", "Middle Eastern", "Lebanese",
+        "Turkish", "Mediterranean", "American", "African", "Mexican", "Asian"
     ]
 }

@@ -95,4 +95,13 @@ enum VerificationSource: String, Codable {
     case community
     case owner
     case manual
+
+    var userFacingLabel: String? {
+        switch self {
+        case .aiCall:    "AI Verified"
+        case .owner:     "Owner Verified"
+        case .manual:    "Staff Verified"
+        case .community: nil  // internal signal — not shown to users
+        }
+    }
 }

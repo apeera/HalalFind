@@ -39,12 +39,6 @@ struct RestaurantDetailView: View {
                         halalDishesSection
                     }
 
-                    // Notes
-                    if let notes = restaurant.notes, !notes.isEmpty {
-                        Divider()
-                        notesSection(notes)
-                    }
-
                     // Tags
                     Divider()
                     tagsSection
@@ -57,6 +51,11 @@ struct RestaurantDetailView: View {
         }
         .navigationTitle(restaurant.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                FavoriteButton(restaurant: restaurant)
+            }
+        }
         .sheet(isPresented: $showReportSheet) {
             reportSheet
         }
@@ -123,9 +122,9 @@ struct RestaurantDetailView: View {
                 .multilineTextAlignment(.leading)
             }
 
-            if let website = restaurant.website {
+            if let website = restaurant.website, let websiteURL = URL(string: website) {
                 DetailRow(icon: "globe", color: .blue) {
-                    Link(website, destination: URL(string: website)!)
+                    Link(website, destination: websiteURL)
                         .foregroundStyle(.blue)
                         .lineLimit(1)
                 }
@@ -156,16 +155,6 @@ struct RestaurantDetailView: View {
         }
     }
 
-    private func notesSection(_ notes: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Notes", systemImage: "info.circle.fill")
-                .font(.headline)
-            Text(notes)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
     private var tagsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Details", systemImage: "tag.fill")
@@ -179,14 +168,12 @@ struct RestaurantDetailView: View {
                 }
                 if restaurant.sharedKitchen {
                     TagView(text: "Shared Kitchen", color: .orange)
-                } else {
-                    TagView(text: "Dedicated Kitchen", color: .green)
                 }
                 if let cuisine = restaurant.cuisineType {
                     TagView(text: cuisine, color: .blue)
                 }
-                if let source = restaurant.verifiedBy {
-                    TagView(text: "Verified: \(source.rawValue.replacingOccurrences(of: "_", with: " ").capitalized)", color: .purple)
+                if let source = restaurant.verifiedBy, let label = source.userFacingLabel {
+                    TagView(text: label, color: .purple)
                 }
                 if restaurant.confidenceScore < 0.8 {
                     TagView(text: "Lower Confidence", color: .gray)
@@ -246,8 +233,8 @@ struct RestaurantDetailView: View {
     }
 
     private func openInMaps() {
-        let q = restaurant.address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        if let url = URL(string: "maps://?q=\(q)") {
+        let encoded = restaurant.address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        if let url = URL(string: "maps://?q=\(encoded)") {
             UIApplication.shared.open(url)
         }
     }
@@ -306,21 +293,23 @@ struct FlowLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let rows = computeRows(proposal: proposal, subviews: subviews)
-        var y = bounds.minY
+        var currentY = bounds.minY
         for row in rows {
-            var x = bounds.minX
+            var currentX = bounds.minX
             let rowHeight = row.map { $0.size.height }.max() ?? 0
             for item in row {
-                item.view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
-                x += item.size.width + spacing
+                item.view.place(at: CGPoint(x: currentX, y: currentY), proposal: ProposedViewSize(item.size))
+                currentX += item.size.width + spacing
             }
-            y += rowHeight + spacing
+            currentY += rowHeight + spacing
         }
     }
 
-    private func computeRows(proposal: ProposedViewSize, subviews: Subviews) -> [[(view: LayoutSubview, size: CGSize)]] {
+    private typealias Row = [(view: LayoutSubview, size: CGSize)]
+
+    private func computeRows(proposal: ProposedViewSize, subviews: Subviews) -> [Row] {
         let maxWidth = proposal.width ?? 0
-        var rows: [[(view: LayoutSubview, size: CGSize)]] = [[]]
+        var rows: [Row] = [[]]
         var currentWidth: CGFloat = 0
 
         for view in subviews {

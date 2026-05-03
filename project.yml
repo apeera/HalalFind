@@ -24,6 +24,11 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: 5.9
         INFOPLIST_FILE: HalalFind/Info.plist
+    entitlements:
+      path: HalalFind/HalalFind.entitlements
+      properties:
+        com.apple.developer.applesignin:
+          - Default
     dependencies:
       - package: Supabase
         product: Supabase

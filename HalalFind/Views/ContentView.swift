@@ -12,7 +12,7 @@ struct ContentView: View {
                 MapContainerView()
                     .navigationTitle("HalalFind")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { toolbarContent }
+                    .toolbar { discoverToolbar }
             }
             .tabItem { Label("Map", systemImage: "map.fill") }
             .tag(0)
@@ -21,10 +21,20 @@ struct ContentView: View {
                 RestaurantListView()
                     .navigationTitle("HalalFind")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { toolbarContent }
+                    .toolbar { discoverToolbar }
             }
             .tabItem { Label("List", systemImage: "list.bullet") }
             .tag(1)
+
+            NavigationStack {
+                SavedListView()
+            }
+            .tabItem { Label("Saved", systemImage: "heart.fill") }
+            .tag(2)
+
+            ProfileView()
+                .tabItem { Label("Profile", systemImage: "person.circle.fill") }
+                .tag(3)
         }
         .tint(.green)
         .sheet(isPresented: $showFilter) {
@@ -40,7 +50,7 @@ struct ContentView: View {
     }
 
     @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
+    private var discoverToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigationBarLeading) {
             Button {
                 showSubmit = true

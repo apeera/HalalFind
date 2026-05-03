@@ -4,6 +4,7 @@ import Combine
 @Observable
 final class RestaurantStore {
     var allRestaurants: [Restaurant] = []
+    var favoriteIDs: Set<UUID> = []
     var isLoading = false
     var errorMessage: String?
     var searchText = ""
@@ -46,6 +47,10 @@ final class RestaurantStore {
         return results
     }
 
+    var favoriteRestaurants: [Restaurant] {
+        allRestaurants.filter { favoriteIDs.contains($0.id) }
+    }
+
     var activeFilterCount: Int {
         var count = 0
         if filters.halalStatuses.count < HalalStatus.allCases.count { count += 1 }
@@ -56,16 +61,56 @@ final class RestaurantStore {
         return count
     }
 
+    func isFavorited(_ restaurant: Restaurant) -> Bool {
+        favoriteIDs.contains(restaurant.id)
+    }
+
     func load() async {
         isLoading = true
         errorMessage = nil
         do {
             allRestaurants = try await supabaseService.fetchRestaurants()
         } catch {
-            // Fall back to mock data if Supabase not configured
             allRestaurants = MockData.restaurants
         }
         isLoading = false
+    }
+
+    func loadFavorites(userID: UUID) async {
+        do {
+            let ids = try await supabaseService.fetchFavoriteIDs(userID: userID)
+            favoriteIDs = Set(ids)
+        } catch {
+            // Silently fail — favorites not available offline
+        }
+    }
+
+    func toggleFavorite(_ restaurant: Restaurant, userID: UUID) async {
+        let wasFavorited = favoriteIDs.contains(restaurant.id)
+        // Optimistic update
+        if wasFavorited {
+            favoriteIDs.remove(restaurant.id)
+        } else {
+            favoriteIDs.insert(restaurant.id)
+        }
+        do {
+            if wasFavorited {
+                try await supabaseService.removeFavorite(userID: userID, restaurantID: restaurant.id)
+            } else {
+                try await supabaseService.addFavorite(userID: userID, restaurantID: restaurant.id)
+            }
+        } catch {
+            // Revert on failure
+            if wasFavorited {
+                favoriteIDs.insert(restaurant.id)
+            } else {
+                favoriteIDs.remove(restaurant.id)
+            }
+        }
+    }
+
+    func clearFavorites() {
+        favoriteIDs = []
     }
 
     func submit(_ submission: Submission) async throws {

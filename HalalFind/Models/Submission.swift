@@ -5,6 +5,7 @@ struct Submission: Codable {
     var restaurantAddress: String
     var restaurantPhone: String
     var halalStatus: HalalStatus
+    var cuisineType: String?
     var halalDishes: String
     var notes: String
 
@@ -13,6 +14,7 @@ struct Submission: Codable {
         case restaurantAddress = "restaurant_address"
         case restaurantPhone = "restaurant_phone"
         case halalStatus = "halal_status"
+        case cuisineType = "cuisine_type"
         case halalDishes = "halal_dishes"
         case notes
     }
@@ -22,6 +24,7 @@ struct Submission: Codable {
         restaurantAddress = ""
         restaurantPhone = ""
         halalStatus = .partialHalal
+
         halalDishes = ""
         notes = ""
     }

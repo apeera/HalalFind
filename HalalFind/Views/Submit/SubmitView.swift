@@ -37,6 +37,12 @@ struct SubmitView: View {
                 TextField("Address", text: $submission.restaurantAddress)
                 TextField("Phone Number", text: $submission.restaurantPhone)
                     .keyboardType(.phonePad)
+                Picker("Cuisine", selection: $submission.cuisineType) {
+                    Text("Unknown").tag(Optional<String>.none)
+                    ForEach(MockData.cuisineTypes, id: \.self) { cuisine in
+                        Text(cuisine).tag(Optional(cuisine))
+                    }
+                }
             }
 
             Section("Halal Details") {
@@ -47,7 +53,9 @@ struct SubmitView: View {
                 .pickerStyle(.segmented)
 
                 if submission.halalStatus == .partialHalal {
-                    TextField("Which dishes are halal? (e.g. Grilled Chicken, Lamb Chops)", text: $submission.halalDishes, axis: .vertical)
+                    TextField("Which dishes are halal? (e.g. Grilled Chicken, Lamb Chops)",
+                              text: $submission.halalDishes,
+                              axis: .vertical)
                         .lineLimit(3...5)
                 }
             }
