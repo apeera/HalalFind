@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ProfileView: View {
     @Environment(AuthService.self) private var auth
-    @State private var showEmailAuth = false
+    @Environment(SubscriptionService.self) private var subscriptions
+    @State private var showPaywall = false
     @State private var showSignOutConfirm = false
     @State private var errorMessage: String?
 
@@ -10,12 +11,10 @@ struct ProfileView: View {
         NavigationStack {
             switch auth.state {
             case .loading:
-                ProgressView()
-                    .navigationTitle("Profile")
+                ProgressView().navigationTitle("Profile")
 
             case .signedIn:
-                signedInView
-                    .navigationTitle("Profile")
+                signedInView.navigationTitle("Profile")
 
             case .signedOut, .guest:
                 AuthSelectionView()
@@ -23,10 +22,15 @@ struct ProfileView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView()
+                .environment(subscriptions)
+        }
     }
 
     private var signedInView: some View {
         List {
+            // User header
             Section {
                 HStack(spacing: 16) {
                     ZStack {
@@ -42,14 +46,45 @@ struct ProfileView: View {
                         Text(auth.displayEmail ?? "Account")
                             .font(.headline)
                             .lineLimit(1)
-                        Text("HalalFind Member")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        if subscriptions.isPremium {
+                            Label("Premium", systemImage: "star.fill")
+                                .font(.caption)
+                                .foregroundStyle(.yellow)
+                        } else {
+                            Text("Free Plan")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .padding(.vertical, 6)
             }
 
+            // Premium upsell
+            if !subscriptions.isPremium {
+                Section {
+                    Button { showPaywall = true } label: {
+                        HStack {
+                            Image(systemName: "star.fill")
+                                .foregroundStyle(.yellow)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Upgrade to Premium")
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(.primary)
+                                Text("Trip Planner, Roulette & more")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            // Navigation
             Section {
                 NavigationLink {
                     SavedListView()
@@ -57,16 +92,26 @@ struct ProfileView: View {
                     Label("Saved Restaurants", systemImage: "heart.fill")
                         .foregroundStyle(.red)
                 }
-            }
 
-            if let error = errorMessage {
-                Section {
-                    Text(error)
-                        .foregroundStyle(.red)
-                        .font(.caption)
+                if subscriptions.isPremium {
+                    NavigationLink {
+                        Text("Trip Planner — coming soon")
+                            .foregroundStyle(.secondary)
+                    } label: {
+                        Label("Trip Planner", systemImage: "map.fill")
+                            .foregroundStyle(.green)
+                    }
                 }
             }
 
+            // Error
+            if let error = errorMessage {
+                Section {
+                    Text(error).foregroundStyle(.red).font(.caption)
+                }
+            }
+
+            // Sign out
             Section {
                 Button(role: .destructive) {
                     showSignOutConfirm = true
@@ -75,7 +120,11 @@ struct ProfileView: View {
                 }
             }
         }
-        .confirmationDialog("Sign out of HalalFind?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
+        .confirmationDialog(
+            "Sign out of HalalFind?",
+            isPresented: $showSignOutConfirm,
+            titleVisibility: .visible
+        ) {
             Button("Sign Out", role: .destructive) {
                 Task {
                     do {
@@ -96,4 +145,5 @@ struct ProfileView: View {
 #Preview {
     ProfileView()
         .environment(AuthService())
+        .environment(SubscriptionService())
 }
