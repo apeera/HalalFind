@@ -142,7 +142,18 @@ cd scripts && pip install requests supabase python-dotenv
 python3 import_restaurants.py --reset   # use --reset to truncate first
 ```
 
-### 6. Future: AI Calling Pipeline (v2)
+### 6. RevenueCat (subscription — code done, dashboard pending)
+SDK key is set in `RevenueCatKeys.swift`: `test_zHpddPWgpfKHpyrxih0XnIeDjhj`
+
+Still needed in RC + App Store Connect before paywall shows real products:
+- [ ] Connect App Store Connect to RevenueCat (RC Dashboard → Apps → connect)
+- [ ] Create IAPs in App Store Connect: `com.halalapp.halalfind.premium.annual` ($24.99/yr) + `com.halalapp.halalfind.premium.monthly` ($2.99/mo)
+- [ ] In RC dashboard: Products → add both IDs; Entitlements → create `premium` → attach both; Offerings → create `default` offering with both packages
+- [ ] Swap `test_` key for `appl_` production key before App Store submission
+
+Until this is done the paywall shows a spinner — no crash.
+
+### 7. Future: AI Calling Pipeline (v2)
 Goal: Call restaurants to discover hidden halal dishes.
 Legal: Illinois one-party consent — AI must disclose identity upfront; no recording; skip cell numbers.
 Will need: Twilio, GPT-4 call analysis, `verified_by = 'ai_call'` flow.
