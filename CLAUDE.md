@@ -183,6 +183,35 @@ enum Config {
 
 ---
 
+## Next Steps (pick up here)
+
+### 🔴 App Store Blockers (must fix before submission)
+- [ ] **Real app icon** — placeholder crescent/star is in Assets.xcassets; need a polished 1024×1024 PNG. Run `scripts/generate_icon.py` to tweak or swap in a proper design file.
+- [ ] **Privacy policy URL** — Apple requires a hosted privacy policy link. Write one and host it (Notion public page, GitHub Pages, or simple website). Add the URL in App Store Connect.
+- [ ] **App Store Connect listing** — description, keywords, screenshots (run on iPhone 17 Pro simulator, capture 6.7" screens), age rating (4+), category (Food & Drink), support URL.
+- [ ] **TestFlight build** — archive in Xcode (Product → Archive) and upload to App Store Connect to validate entitlements + provisioning before full submission.
+- [ ] **RevenueCat dashboard** — see Setup Checklist §6 above. Paywall code is done; just needs the RC + ASC wiring.
+
+### 🟡 Features to Build Next
+- [ ] **Trip Planner** — let users build a halal-friendly itinerary (e.g. "halal day in Chicago"). UI: list of stops, map overview, share sheet. Store in `user_trips` Supabase table. Premium feature.
+- [ ] **Restaurant Roulette** — "Surprise me" button that picks a random restaurant from the current filtered results and presents it full-screen with a spin animation. Free feature, good virality.
+- [ ] **Visit History** — heart → check-in flow. Store visits in `user_visits` Supabase table. Show in Profile tab. Premium feature.
+- [ ] **Swipe-to-favorite** on list rows — swipe right → heart fills, Supabase call fires in background.
+- [ ] **Map clustering** — pins overlap badly at city zoom; use `MKClusterAnnotation` to group nearby pins with a count badge.
+- [ ] **Empty states** — add `ContentUnavailableView` for: empty search results, empty Saved list (already has basic one), no location permission on map.
+
+### 🟢 Data Quality Improvements
+- [ ] **Yelp Fusion API** — add to `import_restaurants.py`. Filter by `attributes: ["halal"]`. Free 500 calls/day. Cross-reference with Google data by name+address fuzzy match. Fills gaps Google misses.
+- [ ] **Google Reviews NLP** — for each restaurant in DB, batch-fetch Google reviews and run a GPT-4 halal classifier. Best automated path to discovering Hidden Halal spots. Update `halal_status` + `confidence_score`.
+- [ ] **Zabihah.com** — reach out for data partnership OR do a one-time scrape of Chicago listings (~300-500 entries). Highest-value external source.
+- [ ] **IFANCA partnership** — email IFANCA (Park Ridge, IL — they're local). May share certified restaurant CSV. High-trust signal worth surfacing as a badge.
+
+### ⚙️ Infrastructure
+- [ ] **GitHub remote** — no remote configured yet. Run: `git remote add origin <your-github-repo-url>` then `git push -u origin dev`.
+- [ ] **AI calling pipeline (v2)** — Illinois law is clear: safe if AI discloses identity upfront, no recording, skip cell numbers via carrier lookup. Will need Twilio + GPT-4 + `verified_by = 'ai_call'` flow. Design doc in previous sessions.
+
+---
+
 ## Do Not
 - Do not commit `Config.swift` or `scripts/.env`
 - Do not push directly to main
