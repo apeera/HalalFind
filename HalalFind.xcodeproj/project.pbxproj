@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		081687275117D303E7CB7C5B /* AnthropicKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A342F6B68878D3FE67DCF1 /* AnthropicKeys.swift */; };
 		109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC7F603645B94589B5BAC10 /* Restaurant.swift */; };
 		16106A1230674949D99908B4 /* MockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCDCBDDAA65C608C3866658 /* MockData.swift */; };
 		1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B9FBE25431FE8FC358B1FC /* LocationService.swift */; };
@@ -14,16 +15,20 @@
 		1F31930BA9B16AB2DCB9DE74 /* AuthSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C33A89193A0C66380B85F0 /* AuthSelectionView.swift */; };
 		214DE87B174D8AF7FD0FD488 /* AuthPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06A54382E2A06388C6FDF912 /* AuthPromptView.swift */; };
 		25F52FC2D789049035FAA663 /* EmailAuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7049F8FCC703F40AC954112B /* EmailAuthView.swift */; };
+		287158F6EDAAF1FCA692759D /* MockData+Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F028F660A70F188D401B245 /* MockData+Core.swift */; };
 		2EACD93D599A4F2FFBC90BF3 /* SupabaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F008AA8CDB275FD2AF715220 /* SupabaseService.swift */; };
 		36D6D2F267E88B33049A5295 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */; };
 		36FC3F6202E7E8038234B49B /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = DB22E7D0331172C9207B8D3C /* RevenueCatUI */; };
 		3CE0BA47C5B9DD84E510F5B5 /* RestaurantListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49465ADD2C74082C999F09E7 /* RestaurantListView.swift */; };
 		3E58821298F06F2B100637FE /* SavedListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C6F5277E54C732D37E414B /* SavedListView.swift */; };
+		4041382825C30E0CB8A48A43 /* MockData+Additional.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68093AC2803CF42074371F28 /* MockData+Additional.swift */; };
+		45CE0B31158C965E67C03F46 /* HalalCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D4E4C50F64F57388B83AA8B /* HalalCheckView.swift */; };
 		48916F48E36B4C2FD1C7F75F /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9306ACB26E203B6E2A3E1FD4 /* OnboardingView.swift */; };
 		5DBFD2959163FBE2B2119D7A /* RestaurantStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */; };
 		5EF12322925E0ECBA6594932 /* RestaurantRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647E18E81B5084CE988C80CE /* RestaurantRowView.swift */; };
 		7205B50C91CBE6291909A62E /* RestaurantAnnotationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */; };
 		73BFB5802AF2BB593669A889 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E2CD785454B915316BB7AD /* FilterSheet.swift */; };
+		83A88F2148A9BABB12D55CA8 /* FindMyMealView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4937ECFA4067E409082B9E15 /* FindMyMealView.swift */; };
 		88E42542B05641BB397BB3F2 /* FavoriteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0534F60FAA46795270BD0D0B /* FavoriteButton.swift */; };
 		8D37D2BF4C7F90174603EC97 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6247929F2CF7D64BF8E6C8D5 /* PrivacyInfo.xcprivacy */; };
 		986A86196BD3EB0954CB9D00 /* RestaurantDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17F4285C79B908196D0951B /* RestaurantDetailView.swift */; };
@@ -34,10 +39,12 @@
 		CDA68446FD609C3CE7ADF8DC /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDB6AA354689B67F8021930 /* SubscriptionService.swift */; };
 		D47582FFF9181622B8F0FEEF /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 62920C210035A767701DAF6A /* RevenueCat */; };
 		D4989BF33D0FE69AF0A3215C /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62B3BB1BD910E25B464F1CB /* ProfileView.swift */; };
+		D7D9A4D5B7E2334989C6EA6D /* RouletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC17362D808EC423133E2612 /* RouletteView.swift */; };
 		E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CBD40796DBA10277E01E88 /* SubmitView.swift */; };
 		E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */; };
 		EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */; };
 		F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F33A15BA13CBF2BE499757 /* Submission.swift */; };
+		F346A37ECBB9DC0C267B748F /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE4D2337F2B7AEA7CEE6D6A /* AIService.swift */; };
 		FAF64DBE13007949D71FFE38 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 88C94933F00C3F2A9FE06BBB /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -49,11 +56,15 @@
 		325A0F8CB7D0540F3A78903B /* HalalFind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalalFind.entitlements; sourceTree = "<group>"; };
 		35CBD40796DBA10277E01E88 /* SubmitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitView.swift; sourceTree = "<group>"; };
 		38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantStore.swift; sourceTree = "<group>"; };
+		4937ECFA4067E409082B9E15 /* FindMyMealView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindMyMealView.swift; sourceTree = "<group>"; };
 		49465ADD2C74082C999F09E7 /* RestaurantListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantListView.swift; sourceTree = "<group>"; };
 		52C33A89193A0C66380B85F0 /* AuthSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSelectionView.swift; sourceTree = "<group>"; };
+		5DE4D2337F2B7AEA7CEE6D6A /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		60F54DEA6F2EEDE045EFBDBC /* RevenueCatKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatKeys.swift; sourceTree = "<group>"; };
 		6247929F2CF7D64BF8E6C8D5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		647E18E81B5084CE988C80CE /* RestaurantRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantRowView.swift; sourceTree = "<group>"; };
+		68093AC2803CF42074371F28 /* MockData+Additional.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MockData+Additional.swift"; sourceTree = "<group>"; };
+		6F028F660A70F188D401B245 /* MockData+Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MockData+Core.swift"; sourceTree = "<group>"; };
 		7049F8FCC703F40AC954112B /* EmailAuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthView.swift; sourceTree = "<group>"; };
 		8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalalFindApp.swift; sourceTree = "<group>"; };
 		84BFCAA8DC33AE2961B9F6B4 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
@@ -61,13 +72,16 @@
 		91F33A15BA13CBF2BE499757 /* Submission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Submission.swift; sourceTree = "<group>"; };
 		92C6F5277E54C732D37E414B /* SavedListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedListView.swift; sourceTree = "<group>"; };
 		9306ACB26E203B6E2A3E1FD4 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		9D4E4C50F64F57388B83AA8B /* HalalCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalalCheckView.swift; sourceTree = "<group>"; };
 		A17F4285C79B908196D0951B /* RestaurantDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantDetailView.swift; sourceTree = "<group>"; };
 		A3E2CD785454B915316BB7AD /* FilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterSheet.swift; sourceTree = "<group>"; };
+		BC17362D808EC423133E2612 /* RouletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouletteView.swift; sourceTree = "<group>"; };
 		BCDEF64A846926D7BD6B5F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapContainerView.swift; sourceTree = "<group>"; };
 		CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CFC7F603645B94589B5BAC10 /* Restaurant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Restaurant.swift; sourceTree = "<group>"; };
 		DE6EAEE6D35E9D44086FF657 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
+		E1A342F6B68878D3FE67DCF1 /* AnthropicKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnthropicKeys.swift; sourceTree = "<group>"; };
 		E62B3BB1BD910E25B464F1CB /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		EDCDCBDDAA65C608C3866658 /* MockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockData.swift; sourceTree = "<group>"; };
 		F008AA8CDB275FD2AF715220 /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
@@ -124,6 +138,14 @@
 			path = Submit;
 			sourceTree = "<group>";
 		};
+		24030850C1C973409B3C5FFA /* AI */ = {
+			isa = PBXGroup;
+			children = (
+				4937ECFA4067E409082B9E15 /* FindMyMealView.swift */,
+			);
+			path = AI;
+			sourceTree = "<group>";
+		};
 		25DF493EDB70C58BDFD397AE /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -145,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */,
+				24030850C1C973409B3C5FFA /* AI */,
 				028EA22646514FF77DCCD963 /* Auth */,
 				88B04EDCCAF52399E43AC878 /* Detail */,
 				39FFA7747768D8292777DDA3 /* Favorites */,
@@ -203,9 +226,13 @@
 		A5E629B3C376659DC7BE4AEA /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				5DE4D2337F2B7AEA7CEE6D6A /* AIService.swift */,
+				E1A342F6B68878D3FE67DCF1 /* AnthropicKeys.swift */,
 				DE6EAEE6D35E9D44086FF657 /* AuthService.swift */,
 				F6B9FBE25431FE8FC358B1FC /* LocationService.swift */,
 				EDCDCBDDAA65C608C3866658 /* MockData.swift */,
+				68093AC2803CF42074371F28 /* MockData+Additional.swift */,
+				6F028F660A70F188D401B245 /* MockData+Core.swift */,
 				38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */,
 				60F54DEA6F2EEDE045EFBDBC /* RevenueCatKeys.swift */,
 				FCDB6AA354689B67F8021930 /* SubscriptionService.swift */,
@@ -217,6 +244,7 @@
 		AA72F6220747DBC3DE519E0D /* List */ = {
 			isa = PBXGroup;
 			children = (
+				9D4E4C50F64F57388B83AA8B /* HalalCheckView.swift */,
 				49465ADD2C74082C999F09E7 /* RestaurantListView.swift */,
 				647E18E81B5084CE988C80CE /* RestaurantRowView.swift */,
 			);
@@ -244,6 +272,7 @@
 			isa = PBXGroup;
 			children = (
 				18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */,
+				BC17362D808EC423133E2612 /* RouletteView.swift */,
 			);
 			path = Premium;
 			sourceTree = "<group>";
@@ -324,6 +353,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F346A37ECBB9DC0C267B748F /* AIService.swift in Sources */,
+				081687275117D303E7CB7C5B /* AnthropicKeys.swift in Sources */,
 				214DE87B174D8AF7FD0FD488 /* AuthPromptView.swift in Sources */,
 				1F31930BA9B16AB2DCB9DE74 /* AuthSelectionView.swift in Sources */,
 				BA38EA7C6E9AA4A01127433E /* AuthService.swift in Sources */,
@@ -332,9 +363,13 @@
 				25F52FC2D789049035FAA663 /* EmailAuthView.swift in Sources */,
 				88E42542B05641BB397BB3F2 /* FavoriteButton.swift in Sources */,
 				73BFB5802AF2BB593669A889 /* FilterSheet.swift in Sources */,
+				83A88F2148A9BABB12D55CA8 /* FindMyMealView.swift in Sources */,
+				45CE0B31158C965E67C03F46 /* HalalCheckView.swift in Sources */,
 				E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */,
 				1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */,
 				EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */,
+				4041382825C30E0CB8A48A43 /* MockData+Additional.swift in Sources */,
+				287158F6EDAAF1FCA692759D /* MockData+Core.swift in Sources */,
 				16106A1230674949D99908B4 /* MockData.swift in Sources */,
 				48916F48E36B4C2FD1C7F75F /* OnboardingView.swift in Sources */,
 				36D6D2F267E88B33049A5295 /* PaywallView.swift in Sources */,
@@ -346,6 +381,7 @@
 				5EF12322925E0ECBA6594932 /* RestaurantRowView.swift in Sources */,
 				5DBFD2959163FBE2B2119D7A /* RestaurantStore.swift in Sources */,
 				AE37864FE38CF9A715F2CC0A /* RevenueCatKeys.swift in Sources */,
+				D7D9A4D5B7E2334989C6EA6D /* RouletteView.swift in Sources */,
 				3E58821298F06F2B100637FE /* SavedListView.swift in Sources */,
 				F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */,
 				E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */,
@@ -546,16 +582,16 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase/supabase-swift";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
+				kind = exactVersion;
+				version = 2.46.0;
 			};
 		};
 		FBBC09E14089F748E982A090 /* XCRemoteSwiftPackageReference "purchases-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RevenueCat/purchases-ios";
 			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				kind = exactVersion;
+				version = 5.70.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

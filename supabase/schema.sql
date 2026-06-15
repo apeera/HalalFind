@@ -117,7 +117,7 @@ ALTER TABLE restaurants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
 
--- Public can read restaurants
+-- Public can read restaurants (SELECT only — clients NEVER write here)
 CREATE POLICY "public_read_restaurants" ON restaurants
     FOR SELECT USING (true);
 
@@ -128,9 +128,16 @@ CREATE POLICY "public_insert_submissions" ON submissions
 CREATE POLICY "public_insert_reports" ON reports
     FOR INSERT WITH CHECK (true);
 
--- Only authenticated admins can manage restaurants
-CREATE POLICY "admin_all_restaurants" ON restaurants
-    FOR ALL USING (auth.role() = 'authenticated');
-
-CREATE POLICY "admin_read_submissions" ON submissions
-    FOR SELECT USING (auth.role() = 'authenticated');
+-- NOTE: There are intentionally NO client-facing write policies on
+-- restaurants and NO read policy on submissions/reports.
+-- RLS is default-deny, so:
+--   • restaurants  → clients can only SELECT; all writes go through the
+--                    seeding scripts (service_key bypasses RLS).
+--   • submissions  → anyone can INSERT, no client can read them back;
+--     reports         moderation reads use the service_key.
+--
+-- WARNING: Do NOT add a "FOR ALL USING (auth.role() = 'authenticated')"
+-- policy here. 'authenticated' = every signed-up user, not an admin, and
+-- would let any app user delete or rewrite the entire restaurant table.
+-- If you build in-app moderation later, gate it on an explicit admin
+-- allowlist (e.g. auth.uid() IN (...)), never on auth.role().

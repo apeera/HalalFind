@@ -7,12 +7,14 @@ options:
   createIntermediateGroups: true
 
 packages:
+  # Pinned to exact versions (supply-chain hygiene): a compromised future
+  # release won't be pulled automatically. Bump these deliberately after review.
   Supabase:
     url: https://github.com/supabase/supabase-swift
-    from: 2.0.0
+    exactVersion: 2.46.0
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios
-    from: 5.0.0
+    exactVersion: 5.70.0
 
 targets:
   HalalFind:
