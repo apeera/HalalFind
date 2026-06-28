@@ -1,0 +1,18 @@
+# Supabase project config — Edge Functions section only.
+#
+# This repo manages the database via raw SQL files (schema.sql, auth_schema.sql,
+# etc.) run in the dashboard SQL editor, so this file intentionally only declares
+# Edge Function settings. If you later run `supabase init` for full local dev,
+# merge these [functions.*] blocks into the generated config.toml.
+#
+# SECURITY: verify_jwt = true means the Supabase platform rejects any request
+# to this function that does not carry a valid project JWT in the Authorization
+# header BEFORE our code runs. This is the primary control that stops the
+# find-meal function (and the Claude key behind it) from becoming an open proxy.
+# Do NOT set this to false. The function also re-checks the token in-code
+# (authedNonAnonymous) and rejects anonymous sessions as defense-in-depth.
+
+project_id = "halalfind"
+
+[functions.find-meal]
+verify_jwt = true
