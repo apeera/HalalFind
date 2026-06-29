@@ -1,0 +1,6 @@
+name,address,status,halal_dishes,alcohol,cuisine,cert,notes
+# Jot one line per spot you confirm in person. Only name+address+status are required.
+# status: full | partial      alcohol: yes | no (blank = unknown)
+# halal_dishes: separate multiple with a semicolon, e.g. "Bone-in wings; beef burgers"
+# cert: zabiha | certified (optional). Lines starting with # are ignored.
+# EXAMPLE (delete me): Some Grill,123 W Main St Chicago IL,partial,Chicken shawarma; gyro,yes,Mediterranean,zabiha,only the chicken is zabiha
