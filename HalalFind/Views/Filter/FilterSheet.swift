@@ -9,6 +9,26 @@ struct FilterSheet: View {
 
         NavigationStack {
             Form {
+                // Sort
+                Section("Sort By") {
+                    ForEach(SortOrder.allCases) { order in
+                        HStack(spacing: 12) {
+                            Image(systemName: order.icon)
+                                .foregroundStyle(.green)
+                                .frame(width: 20)
+                            Text(order.rawValue)
+                            Spacer()
+                            if store.filters.sortOrder == order {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.green)
+                                    .fontWeight(.semibold)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.filters.sortOrder = order }
+                    }
+                }
+
                 // Halal Status
                 Section("Halal Status") {
                     ForEach(HalalStatus.allCases, id: \.self) { status in
@@ -34,43 +54,18 @@ struct FilterSheet: View {
                     }
                 }
 
-                // Dietary Preferences
-                Section("Dietary Preferences") {
-                    Toggle("Hide restaurants serving alcohol", isOn: $store.filters.hideAlcohol)
-                        .tint(.green)
-                    Toggle("Hide shared kitchen restaurants", isOn: $store.filters.hideSharedKitchen)
+                // Dietary
+                Section("Dietary") {
+                    Toggle("Alcohol-free only", isOn: $store.filters.hideAlcohol)
                         .tint(.green)
                 }
 
                 // Cuisine
-                Section("Cuisine Type") {
+                Section("Cuisine") {
                     Picker("Cuisine", selection: $store.filters.cuisineType) {
                         Text("Any").tag(Optional<String>.none)
                         ForEach(MockData.cuisineTypes, id: \.self) { cuisine in
                             Text(cuisine).tag(Optional(cuisine))
-                        }
-                    }
-                }
-
-                // Certification
-                Section("Certification Type") {
-                    ForEach(CertificationType.allCases, id: \.self) { cert in
-                        HStack {
-                            Text(cert.displayName)
-                            Spacer()
-                            if store.filters.certificationTypes.contains(cert) {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(.green)
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if store.filters.certificationTypes.contains(cert) {
-                                store.filters.certificationTypes.remove(cert)
-                            } else {
-                                store.filters.certificationTypes.insert(cert)
-                            }
                         }
                     }
                 }
@@ -86,7 +81,7 @@ struct FilterSheet: View {
                     }
                 }
             }
-            .navigationTitle("Filter")
+            .navigationTitle("Filter & Sort")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

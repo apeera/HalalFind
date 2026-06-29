@@ -16,6 +16,8 @@ DerivedData/
 
 # Secrets — never commit
 HalalFind/Config.swift
+HalalFind/Services/AnthropicKeys.swift
+HalalFind/RevenueCatKeys.swift
 .env
 *.env.local
 secrets.json

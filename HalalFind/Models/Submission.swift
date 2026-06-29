@@ -30,18 +30,35 @@ struct Submission: Codable {
     }
 }
 
+enum SortOrder: String, CaseIterable, Identifiable {
+    case distance = "Nearest First"
+    case nameAZ   = "A – Z"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .distance: "location.fill"
+        case .nameAZ:   "textformat.abc"
+        }
+    }
+}
+
 struct FilterOptions: Equatable {
-    var halalStatuses: Set<HalalStatus> = Set(HalalStatus.allCases)
+    /// Verified statuses shown by default. Unverified (call-list) spots are hidden
+    /// unless the user explicitly enables them in the filter sheet — keeps the
+    /// default map/list to confirmed halal only.
+    static let defaultStatuses: Set<HalalStatus> = [.fullyHalal, .partialHalal]
+
+    var halalStatuses: Set<HalalStatus> = FilterOptions.defaultStatuses
     var hideAlcohol: Bool = false
-    var hideSharedKitchen: Bool = false
-    var cuisineType: String? = nil
-    var certificationTypes: Set<CertificationType> = []
+    var cuisineType: String?
+    var sortOrder: SortOrder = .distance
 
     var isDefault: Bool {
-        halalStatuses == Set(HalalStatus.allCases) &&
+        halalStatuses == FilterOptions.defaultStatuses &&
         !hideAlcohol &&
-        !hideSharedKitchen &&
         cuisineType == nil &&
-        certificationTypes.isEmpty
+        sortOrder == .distance
     }
 }

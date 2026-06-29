@@ -32,20 +32,11 @@ struct SavedListView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "heart")
-                .font(.system(size: 52))
-                .foregroundStyle(.secondary)
-            Text("No Saved Restaurants")
-                .font(.title3)
-                .fontWeight(.semibold)
+        ContentUnavailableView {
+            Label("No Saved Restaurants", systemImage: "heart")
+        } description: {
             Text("Tap the heart on any restaurant to save it here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

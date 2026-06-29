@@ -29,20 +29,14 @@ final class RestaurantStore {
             results = results.filter { !$0.alcoholServed }
         }
 
-        if filters.hideSharedKitchen {
-            results = results.filter { !$0.sharedKitchen }
-        }
-
         if let cuisine = filters.cuisineType {
             results = results.filter { $0.cuisineType == cuisine }
         }
 
-        if !filters.certificationTypes.isEmpty {
-            results = results.filter {
-                guard let cert = $0.certificationType else { return false }
-                return filters.certificationTypes.contains(cert)
-            }
+        if filters.sortOrder == .nameAZ {
+            results.sort { $0.name < $1.name }
         }
+        // .distance sort is handled in the view using LocationService
 
         return results
     }
@@ -53,11 +47,10 @@ final class RestaurantStore {
 
     var activeFilterCount: Int {
         var count = 0
-        if filters.halalStatuses.count < HalalStatus.allCases.count { count += 1 }
+        if filters.halalStatuses != FilterOptions.defaultStatuses { count += 1 }
         if filters.hideAlcohol { count += 1 }
-        if filters.hideSharedKitchen { count += 1 }
         if filters.cuisineType != nil { count += 1 }
-        if !filters.certificationTypes.isEmpty { count += 1 }
+        if filters.sortOrder != .distance { count += 1 }
         return count
     }
 

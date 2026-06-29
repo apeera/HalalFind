@@ -20,6 +20,7 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
     var website: String?
     var notes: String?
     var reportCount: Int
+    var lastVerifiedDate: Date?
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
@@ -40,6 +41,7 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
         case verifiedBy = "verified_by"
         case confidenceScore = "confidence_score"
         case reportCount = "report_count"
+        case lastVerifiedDate = "last_verified_date"
     }
 }
 

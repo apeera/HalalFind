@@ -23,5 +23,6 @@ struct FavoriteButton: View {
         .sheet(isPresented: $showAuthPrompt) {
             AuthPromptView()
         }
+        .sensoryFeedback(.impact, trigger: isFavorited)
     }
 }

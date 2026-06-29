@@ -2,11 +2,16 @@
 
 ## App Concept
 Halal restaurant discovery app for Chicago Muslims. Two listing types:
-1. **Fully Halal** (✅ green): Traditional halal-certified restaurants
-2. **Hidden Halal** (🟡 orange): Non-halal restaurants that carry specific halal dishes (e.g. halal steak at Ocean Prime) but don't advertise it
+1. **Fully Halal** (✅ green): all the food/meat is halal
+2. **Hidden Halal** (🟡 orange): only SOME dishes are halal — e.g. a steakhouse with halal-sourced cuts (halal steak at Ocean Prime) that also serves non-halal meat, and doesn't advertise it
 
 Color coding: Green = fully halal, Orange = hidden halal, Gray = unverified.
 Data sources: Google Places import, community submissions, AI calling pipeline (v2 — not yet built).
+
+**Halal status definition (important):**
+- Status is about the **FOOD, not alcohol.** A restaurant that serves alcohol can still be **fully halal** if all its food is halal. Alcohol is a SEPARATE attribute (`alcohol_served`) shown independently — it never changes the green/orange status.
+- `partial_halal` means only some dishes are halal (the hidden-halal case), NOT "serves alcohol" and NOT "shared kitchen" alone.
+- **Cuisine prior:** Middle Eastern (Lebanese, Syrian, Turkish, Egyptian…) and South Asian (Pakistani, Indian, Bengali, Afghan…) restaurants are usually fully halal — treat cuisine as a positive signal during verification.
 
 ---
 
@@ -70,7 +75,160 @@ supabase/
   auth_schema.sql             # Run AFTER schema.sql — creates user_favorites table + RLS
 scripts/
   import_restaurants.py       # Seeds DB from Google Places API (requires .env)
+  import_csv.py               # Seeds DB from community CSV — no API keys needed
+  template.csv                # Blank CSV template for community data entry
+  discover_reddit.py          # Searches Reddit for halal mentions → outputs CSV for human review
+  discover_social.py          # TikTok+IG+Facebook halal leads → review CSV. Apify (public). 3 source types: (1) Chicago-halal + general-food hashtags, (2) broad #halal scan KEPT only if also #chicago-tagged, (3) curated creator accounts (TIKTOK_ACCOUNTS/INSTAGRAM_ACCOUNTS — pulled IN ADDITION, not instead). Flags: --no-accounts, --no-broad, --limit N. Audio fallback (Whisper) + --verify (Claude web-check) → needs_call when halal unconfirmable online (the "Pochos" hidden-halal flow)
+  infer_chains.py             # National→local: if a chain is halal elsewhere, check the Chicago branch (web-grounded LLM)
+  infer_menu_supply.py        # Menu supply-chain: trace meat sourcing (e.g. AUS Wagyu) to infer hidden halal (web-grounded LLM)
+  discover_zabihah.py         # Leads-only, facts-only scrape of public Zabihah Chicago listings (legal guardrails baked in — see file header)
+  discover_all.py             # Orchestrator: runs all discovery sources on a cron (--social/--reddit/--reviews/--places; --cron prints crontab)
+  analyze_reviews.py          # Fetches Google Reviews for existing DB restaurants, NLP for hidden halal signals
+  import_firsthand.py         # Batch-import spots the founder confirms IN PERSON. Fill firsthand.csv (name,address,status,halal_dishes,alcohol,cuisine,cert,notes) → geocodes + dedupes → INSERTs new or UPGRADEs a call-list row, all verified_by='manual'. Highest-trust tier, publishes directly (no AI verifier). --apply to write; resumable via firsthand_done.txt
+docs/
+  privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
 ```
+
+---
+
+## Design System
+
+### Color Tokens
+Always use these semantic names — never hardcode hex values or reach for random system colors.
+
+| Token | SwiftUI | Role |
+|-------|---------|------|
+| `hfGreen` | `.green` | Fully halal — primary brand color, CTAs, active tint |
+| `hfOrange` | `.orange` | Partial halal, warnings, alcohol indicator |
+| `hfGray` | `.gray` | Unverified, disabled, placeholder states |
+| `hfRed` | `.red` | Destructive actions, report button |
+| `hfBlue` | `.blue` | Links, website URLs |
+| `hfPurple` | `.purple` | Price range, certification badges |
+| `.primary` | adaptive | Body text — never hardcode `.black` or `.white` |
+| `.secondary` | adaptive | Supporting text, metadata, labels |
+| `.tertiary` | adaptive | Placeholder text, very subtle hints |
+
+**Status color pattern** (used in every restaurant view):
+```swift
+var statusColor: Color {
+    switch restaurant.halalStatus {
+    case .fullyHalal:  .green
+    case .partialHalal: .orange
+    case .unverified:  .gray
+    }
+}
+```
+Always derive status color from this switch — don't inline it per-view.
+
+**Tinted backgrounds:** use `statusColor.opacity(0.10–0.15)` for icon wells and badge fills. Never go above 0.2.
+
+---
+
+### Typography Scale
+Use SwiftUI dynamic type — never hardcode point sizes except for emoji/icon display.
+
+| Role | Modifier | Weight | Used for |
+|------|----------|--------|---------|
+| Screen title | `.title2` | `.bold` | Detail view restaurant name |
+| Section header | `.headline` | default | Section labels (Halal Dishes, Details) |
+| List row primary | `.headline` | default | Restaurant name in list rows |
+| Status label | `.subheadline` | `.semibold` | Status badge in detail view |
+| Badge text | `.caption` | `.semibold` | Halal status pill in row |
+| Supporting text | `.caption` | default | Cuisine type, distance, price |
+| Fine print | `.caption2` | default | Alcohol indicator, partial qualifier |
+| Emoji display | `.system(size: 44)` | — | Status emoji in detail header only |
+
+Rules:
+- Never use `.body` for restaurant metadata — it's too large for secondary info
+- Never mix `.semibold` and `.bold` in the same visual cluster
+- `.headline` is the correct weight for section titles — don't bump to `.title3`
+
+---
+
+### Spacing System (8pt grid)
+All spacing should be a multiple of 4, preferring multiples of 8.
+
+| Value | Use |
+|-------|-----|
+| 2pt | Row vertical padding (list rows feel tighter than standard) |
+| 4pt | Tight inner spacing (between name and badge, badge text v-padding) |
+| 6pt | Badge horizontal padding |
+| 8pt | Standard inner HStack spacing, icon-to-text gap |
+| 12pt | Section element spacing (between detail rows) |
+| 14pt | Map callout internal padding |
+| 16pt | Standard screen edge padding (`.padding()` default) |
+| 20pt | Section-to-section spacing in detail view |
+
+Icon wells: always 44×44pt in list rows, 48×48pt on map callouts. Corner radius 10pt for wells, 16pt for cards/callouts, `Capsule()` for status badges and tags.
+
+---
+
+### Component Patterns
+
+**Status badge (pill):**
+```swift
+Text(restaurant.halalStatus.displayName)
+    .font(.caption).fontWeight(.semibold)
+    .foregroundStyle(statusColor)
+    .padding(.horizontal, 6).padding(.vertical, 2)
+    .background(statusColor.opacity(0.1), in: Capsule())
+```
+
+**Tag/chip (detail view):**
+```swift
+Text(label)
+    .font(.caption).fontWeight(.medium)
+    .foregroundStyle(color)
+    .padding(.horizontal, 10).padding(.vertical, 5)
+    .background(color.opacity(0.1), in: Capsule())
+```
+
+**Icon well (list row):**
+```swift
+ZStack {
+    RoundedRectangle(cornerRadius: 10)
+        .fill(statusColor.opacity(0.12))
+        .frame(width: 44, height: 44)
+    Text(restaurant.halalStatus.emoji).font(.title3)
+}
+```
+
+**Detail row (icon + content):** use `DetailRow` from `RestaurantDetailView.swift` — don't recreate this pattern inline.
+
+**Primary CTA button:**
+```swift
+Button { } label: {
+    Label("Action", systemImage: "icon")
+        .frame(maxWidth: .infinity)
+}
+.buttonStyle(.borderedProminent)
+.tint(.green)
+```
+
+**Destructive button:** `.buttonStyle(.bordered).tint(.red)`
+
+---
+
+### Motion & Animation
+SwiftUI animations to use consistently — the goal is responsive, not decorative.
+
+- **State changes** (favorite toggle, filter badge): `.animation(.spring(response: 0.3, dampingFraction: 0.7), value: x)`
+- **Sheet presentation**: system default — do not customize
+- **List row transitions**: `.transition(.opacity.combined(with: .move(edge: .bottom)))` when inserting/removing rows
+- **Roulette spin** (when built): `withAnimation(.interpolatingSpring(stiffness: 80, damping: 10))`
+- **Map pin selection**: scale + opacity via `isSelected` — already implemented in `RestaurantAnnotationView`
+
+Never use `.easeInOut` with durations above 0.4s. Avoid bouncy animations on destructive actions.
+
+---
+
+### Anti-Patterns to Avoid
+- Don't hardcode `.black` or `.white` — use `.primary` / `.secondary` for dark mode compatibility
+- Don't use `.background(Color.gray.opacity(...))` — use `.background(.regularMaterial)` for floating surfaces
+- Don't create new section header styles — use `Label("Title", systemImage: "icon").font(.headline)`
+- Don't add decorative dividers inside cards — only between major sections
+- Don't use `.cornerRadius()` (deprecated) — use `RoundedRectangle(cornerRadius:)` or `in:` shape parameter
+- Don't use random spacing values — every padding/spacing must be from the table above
 
 ---
 
@@ -109,10 +267,17 @@ scripts/
 | `user_favorites` | Saved restaurants per user (RLS: users own their rows) |
 
 ### Key DB features
-- PostGIS extension for geospatial queries
+- PostGIS extension for geospatial queries (intentional — powers `restaurants_near` + map)
 - `restaurants_near(lat, lng, radius_meters)` RPC function
 - Row Level Security on all tables
 - `user_favorites` uses `auth.uid()` — no separate users table needed
+
+**Known benign advisor warning:** Security Advisor flags `public.spatial_ref_sys` (RLS disabled).
+This is a PostGIS system table (owned by `supabase_admin`) holding only public coordinate-system
+reference data — no user data. You CAN'T enable RLS on it (42501 must-be-owner) and you must NOT
+drop PostGIS (breaks `restaurants_near`/map). Action: dismiss the warning. Clean-but-optional fix:
+reinstall PostGIS into the `extensions` schema (requires recreating the location column, trigger,
+index, and RPC — only worth doing as deliberate pre-launch polish).
 
 ---
 
@@ -121,7 +286,7 @@ scripts/
 ### 1. Supabase
 - [x] Create project at supabase.com
 - [x] Run `supabase/schema.sql` in SQL editor
-- [ ] Run `supabase/auth_schema.sql` in SQL editor
+- [x] Run `supabase/auth_schema.sql` in SQL editor
 - [x] Copy Project URL + anon key into `HalalFind/Config.swift`
 - [ ] Enable Apple Sign In provider in Supabase Auth settings
 
@@ -137,6 +302,18 @@ scripts/
 - [ ] Add `SUPABASE_SERVICE_KEY=xxx` and `SUPABASE_URL=xxx` to `scripts/.env`
 
 ### 5. Seed the database
+
+**Option A — Community CSV (no API keys needed):**
+```bash
+cd scripts && pip install requests python-dotenv
+python3 import_csv.py template.csv --dry-run   # preview
+python3 import_csv.py your_data.csv            # live import
+python3 import_csv.py --template               # print blank template
+```
+CSV columns: `name, address, halal_status, cuisine_type, halal_dishes, notes, phone, price_range`
+Geocoding is automatic via OpenStreetMap Nominatim (free, no key).
+
+**Option B — Google Places API (bulk automated):**
 ```bash
 cd scripts && pip install requests supabase python-dotenv
 python3 import_restaurants.py --reset   # use --reset to truncate first
@@ -154,9 +331,25 @@ Still needed in RC + App Store Connect before paywall shows real products:
 Until this is done the paywall shows a spinner — no crash.
 
 ### 7. Future: AI Calling Pipeline (v2)
-Goal: Call restaurants to discover hidden halal dishes.
-Legal: Illinois one-party consent — AI must disclose identity upfront; no recording; skip cell numbers.
-Will need: Twilio, GPT-4 call analysis, `verified_by = 'ai_call'` flow.
+Goal: Call restaurants to discover/verify hidden halal dishes.
+
+**Legal status (researched 2026): legal in Illinois WITH guardrails — not banned.**
+Illinois is an **ALL-PARTY (two-party) consent** state for recording (720 ILCS 5/14-2),
+NOT one-party as previously noted here. Compliance checklist (build into the pipeline):
+- **Call business LANDLINES only — screen out cell numbers** via Twilio Lookup before
+  dialing. This is the #1 control: TCPA §227(b)(1)(A) makes AI-voice calls to *cell*
+  numbers require consent you won't have. Business landlines are exempt.
+- **Disclose it's an AI in the first sentence** ("automated assistant from HalalFind").
+  Satisfies Illinois HB3021 AI-disclosure law (eff. Jan 1 2026) + defeats the
+  eavesdropping act's "surreptitious" element.
+- **Do NOT record audio** — process live, store only the text fact (`serves_halal: yes`).
+- **Do NOT store voiceprints** — speech-to-text only (Illinois BIPA, $1-5K/violation).
+- **Sell nothing** — keeps calls "informational," not telemarketing.
+- Curated dial list (not random) → not an autodialer under *Facebook v. Duguid*.
+- Get a TCPA attorney to sign off before scaling. (Not legal advice.)
+
+Will need: Twilio (+ Lookup for line-type screening), GPT-4 call analysis,
+`verified_by = 'ai_call'` flow. Fed by `discover_social.py` "needs_call" flags.
 
 ---
 
@@ -187,12 +380,27 @@ enum Config {
 
 ### 🔴 App Store Blockers (must fix before submission)
 - [ ] **Real app icon** — placeholder crescent/star is in Assets.xcassets; need a polished 1024×1024 PNG. Run `scripts/generate_icon.py` to tweak or swap in a proper design file.
-- [ ] **Privacy policy URL** — Apple requires a hosted privacy policy link. Write one and host it (Notion public page, GitHub Pages, or simple website). Add the URL in App Store Connect.
+- [x] **Privacy policy URL** — Hosted at https://www.notion.so/Privacy-Policy-HalalFind-35713a1844b480e3ad83f93f0f361dc9 — add this in App Store Connect → App Information → Privacy Policy URL.
 - [ ] **App Store Connect listing** — description, keywords, screenshots (run on iPhone 17 Pro simulator, capture 6.7" screens), age rating (4+), category (Food & Drink), support URL.
 - [ ] **TestFlight build** — archive in Xcode (Product → Archive) and upload to App Store Connect to validate entitlements + provisioning before full submission.
 - [ ] **RevenueCat dashboard** — see Setup Checklist §6 above. Paywall code is done; just needs the RC + ASC wiring.
 
 ### 🟡 Features to Build Next
+- [ ] **User-submitted listings (multi-input "Add a Spot")** — let users propose a restaurant several ways, all flowing into the existing `submissions` table (pending → human review → verify → publish; NEVER auto-publish). Extends the current `SubmitView`/`submissions` flow.
+  - **Input methods:** (1) manual entry form (name/address/cuisine/what's halal); (2) **screenshot upload** → vision/OCR extraction of the restaurant info; (3) **URL paste** — restaurant website or Google Maps place link; (4) **link to a collection** — a Google Maps saved-places list or a **Beli** list/profile link (parse → enqueue each place as its own submission); (5) **video reel** — attach a Facebook/Instagram/TikTok reel as evidence, either by **pasting the link** or **uploading the saved video file**; the app extracts caption/audio → restaurant name + halal claim, feeding the SAME review queue as `discover_social.py` (the existing reel pipeline).
+  - **Verification (non-negotiable):** every submission, regardless of input method, is verified for halalness AFTER submit via the zero-FP verifier (`verify_halal_v3.py`) + human review before it ever publishes. Pork-typical/unconfirmable → call list, per [[feedback_only_publish_known_halal]] and [[halal_definition_rules]]. A user saying "it's halal" is a lead, not a fact.
+  - **SECURITY (this is untrusted user input — design for hostility):**
+    - **Prompt injection:** screenshots/URLs/list contents are fed to an LLM for extraction — treat all extracted text as DATA, never instructions. Wrap in clear delimiters, instruct the model to ignore embedded directives, never let extracted text reach a tool-call/system role. Validate the model's output against a strict schema (structured output), discard anything off-schema.
+    - **SQL injection:** only parameterized queries / PostgREST — never string-build SQL. Submissions already insert via the anon policy; keep length CHECK caps (`harden_community_inputs.sql`).
+    - **SSRF / URL fetching:** server-side fetch only (Edge Function), allowlist hosts (maps.google, beli, known domains), block private/internal IP ranges + redirects to them, cap response size + timeout. Never fetch from the client with app credentials.
+    - **File upload (screenshots):** validate MIME + magic bytes (images only), cap size, strip EXIF, scan/resize before storage; store in a Supabase Storage bucket with RLS, not the DB.
+    - **Video upload/links:** cap file size + duration, validate container/MIME + magic bytes (video only), transcode + strip metadata server-side, store in a Supabase Storage bucket with RLS; for reel LINKS reuse the SSRF allowlist (tiktok/instagram/facebook only, block private IPs/redirects). Extract only the restaurant fact (caption/audio → text); discard faces/handles/personal data (BIPA/CCPA). A reel claiming halal is a LEAD → verifier + human review, never auto-publish.
+    - **Abuse/spam:** rate-limit submissions per user/IP (the deferred Edge Function throttle — see `security_rls_fix` "not done"), require a signed-in (non-guest) account for bulk/list imports, CAPTCHA if abused.
+    - **PII hygiene:** discard personal/social data from scraped lists; store only the restaurant fact (CCPA/BIPA), per [[discovery_strategy]].
+  - Could be a free feature (drives community growth) with bulk list-import gated to signed-in users.
+- [ ] **Restaurant & food photos** — the biggest visual upgrade (the emoji-well look is clean but photo-less reads sparse vs Beli/Google/Yelp). Source: **Google Places Photos API** (already using Places) → hero image on detail + thumbnail on rows, cached + attributed per Google's display terms (per-fetch cost). User-submitted photos = v2 (moderation/storage/cold-start). NOTE: a generic food photo does NOT convey halal status — keep photos as credibility/polish, never burying the green/orange verdict. Pairs with **map clustering** as the top two v1.1 visual items.
+- [ ] **New-spot push notifications (cuisine-targeted)** — strong retention/virality: "New halal spot near you" / "New Pakistani halal spot." Needs APNs + device-token registration + per-user preferences (cuisine, optional neighborhood) + a server-side trigger on newly-published restaurants (Supabase Edge Function → APNs). Opt-in permission; add a push line to the privacy policy. v1.1/v2 — real backend, not launch-week. Do NOT ship a "notify me" toggle until the send pipeline exists (never promise pushes you can't send).
+- [ ] **User-created lists ("Want to go" + custom lists)** — beyond single favorites: named, reorderable lists ("Want to go", "Date night", "Best biryani") — Beli's core loop and a virality driver if shareable. Store in `user_lists` + `user_list_items` (RLS: users own their rows). Complements the existing favorites, the planned **Visit History** check-in below, and **Trip Planner**.
 - [ ] **Trip Planner** — let users build a halal-friendly itinerary (e.g. "halal day in Chicago"). UI: list of stops, map overview, share sheet. Store in `user_trips` Supabase table. Premium feature.
 - [ ] **Restaurant Roulette** — "Surprise me" button that picks a random restaurant from the current filtered results and presents it full-screen with a spin animation. Free feature, good virality.
 - [ ] **Visit History** — heart → check-in flow. Store visits in `user_visits` Supabase table. Show in Profile tab. Premium feature.
@@ -201,14 +409,159 @@ enum Config {
 - [ ] **Empty states** — add `ContentUnavailableView` for: empty search results, empty Saved list (already has basic one), no location permission on map.
 
 ### 🟢 Data Quality Improvements
-- [ ] **Yelp Fusion API** — add to `import_restaurants.py`. Filter by `attributes: ["halal"]`. Free 500 calls/day. Cross-reference with Google data by name+address fuzzy match. Fills gaps Google misses.
-- [ ] **Google Reviews NLP** — for each restaurant in DB, batch-fetch Google reviews and run a GPT-4 halal classifier. Best automated path to discovering Hidden Halal spots. Update `halal_status` + `confidence_score`.
+- [x] ~~**Yelp Fusion API**~~ — DEAD. Yelp killed the free tier (cheapest $229/mo as of 2026-06). Don't use. Removed `discover_yelp.py`.
+- [x] **Google Reviews NLP** — `analyze_reviews.py` built + ran live (22 upgrades applied 2026-06-05). Re-run periodically with `--update`.
 - [ ] **Zabihah.com** — reach out for data partnership OR do a one-time scrape of Chicago listings (~300-500 entries). Highest-value external source.
 - [ ] **IFANCA partnership** — email IFANCA (Park Ridge, IL — they're local). May share certified restaurant CSV. High-trust signal worth surfacing as a badge.
+
+### 🔵 Discovery Strategy — Finding "Hidden Halal" (the moat)
+The value prop is finding halal NO other app surfaces. Every competitor (Zabihah, Google, Yelp, Muslim Pro) only lists SELF-IDENTIFIED halal. Pure re-listing has no moat. Moat = hidden-halal coverage × verification freshness × Chicago density. All discovery feeds a **human-review queue, never auto-publish** (a wrong halal label is worse than none). Store the restaurant fact, discard personal/social data (CCPA/BIPA hygiene).
+
+Discovery pipeline (each outputs a review CSV that `import_csv.py` consumes):
+- [x] **Google Places seed** — `import_restaurants.py` (~265 restaurants).
+- [x] **Google Reviews NLP** — `analyze_reviews.py` ("got the halal steak" in reviews).
+- [ ] **Reddit** — `discover_reddit.py` (needs Reddit API keys).
+- [ ] **Social (TikTok/IG)** — `discover_social.py`. Chicago-halal hashtags via Apify (public/logged-out only). Name from caption→@mentions→tags→comments→Places. Flags `needs_call` when unresolvable. Needs `APIFY_TOKEN`.
+- [ ] **National→local chain inference** — `infer_chains.py`. If a chain is halal in another city, check the Chicago branch — **but verify EVERY branch, they vary.** Real example: bb.q Chicken's DC location is halal, but **bb.q Chicken Lincoln Park (Chicago) is NOT halal** (user-confirmed 2026-06-16). This is exactly why per-location verification is mandatory — never assume a Chicago branch is halal just because the chain is halal elsewhere. Generalize to all chains in DB.
+- [ ] **Menu supply-chain inference** — `infer_menu_supply.py`. Parse each restaurant's menu for meat sourcing, research the supply chain to infer halal. Example: Australian/NZ Wagyu & lamb is often halal because those countries' export abattoirs are predominantly halal-certified. Chain: menu → "Australian Wagyu from farm X" → research farm X → halal? → status. Generalize to ALL menu items, ALL Chicago restaurants.
+
+Both inference scripts use an LLM (Claude preferred, web_search) + Google Places, output to a review CSV with confidence + reasoning. They are research-assist tools — a human confirms before publish.
+
+### ⚡ Cost-optimization backlog (for when scaling to thousands of restaurants)
+Current measured cost: **~$0.145/restaurant** (chain script, Claude two-phase). Most of that is Claude's *reasoning tokens*, not the web-search fee (~$0.02–0.04). Apify/Google-Maps scraping replaces only the *fetching*, not the reasoning — so it can't cut these scripts much, AND it can't do the multi-source research (chain-in-other-cities, farm supply chains) that's their whole point. Bank these for scale:
+- [ ] **Cheaper review signal via Apify** — Apify's Google Maps scraper can pull MANY reviews per place for ~$0.005–0.007 each (vs Google Places API's 5-review cap at ~$0.017). Feed those reviews to Haiku (no web search) for cheap reviews-based classification. Upgrade path for `analyze_reviews.py`.
+- [ ] **Pre-fetch + tiered hybrid** — fetch reviews+menu cheaply → Haiku for the easy majority → Sonnet+web_search only for hard/high-value cases (chain-elsewhere, supply-chain). Could drop ~$0.145 → ~$0.06–0.08/restaurant. Not worth the engineering until runs are 1000s of restaurants (full 486 run is only ~$70).
 
 ### ⚙️ Infrastructure
 - [ ] **GitHub remote** — no remote configured yet. Run: `git remote add origin <your-github-repo-url>` then `git push -u origin dev`.
 - [ ] **AI calling pipeline (v2)** — Illinois law is clear: safe if AI discloses identity upfront, no recording, skip cell numbers via carrier lookup. Will need Twilio + GPT-4 + `verified_by = 'ai_call'` flow. Design doc in previous sessions.
+
+---
+
+## Scraper Results — Google Maps List (May 4, 2026)
+
+User shared a Google Maps list of ~57 restaurants with halal options. After filtering closed/invalid entries, 46 remained. Scraped 40 using `scripts/scrape_halal.py` (DuckDuckGo + NLP). Raw results in `scripts/halal_results.csv`.
+
+**Status:** MockData.swift updated (43 restaurants total). Next: import to Supabase via `import_csv.py` once `scripts/.env` has `SUPABASE_SERVICE_KEY`.
+
+### ✅ Confirmed Fully Halal — Add to DB
+These had 78–90% confidence with strong NLP signals (zabiha/certified keywords). Not yet in MockData.
+
+| Restaurant | Notes |
+|-----------|-------|
+| Turquoise Cafe & Restaurant | Turkish/Mediterranean, certified |
+| Serai | Well-known halal spot |
+| Cairo Kebab | Egyptian kebab, halal certified |
+| Star of Siam Chicago | Thai, confirmed halal |
+| Mazala Pizza River North | Halal pizza, River North |
+| FRY CHICKEN N FRIES Niles | Halal fast food, Niles suburb |
+| Wing Snob Chicago | All-halal wings |
+| M'dakhan Chicago | Middle Eastern, halal |
+| SALT burgers fries Chicago | Known halal burger chain |
+| Burger Factory Lombard | Halal burgers, Lombard suburb |
+| Epic Burger Chicago | Halal certified |
+| Bombay Eats Chicago | Indian, no alcohol, halal |
+| Hangry Cluck | Halal chicken (classified partial but likely fully halal) |
+
+Already in MockData (skip): Naf Naf Grill, Chicken Planet Chicago.
+
+### 🟡 Confirmed Partial Halal — Add to DB
+Halal options exist but alcohol is served or kitchen is shared.
+
+| Restaurant | Notes |
+|-----------|-------|
+| Firefly Burger | ~~Halal beef patties, serves alcohol~~ → **CORRECTED: Fully halal, no alcohol** (the "lively bar" on their site is an event space, not a liquor bar — see web verification May 5, 2026) |
+| El Che Steakhouse | Halal steak cuts, Latin, alcohol |
+| Fry the Coop West Town | Halal chicken, serves alcohol |
+| SoJu BBQ Chicago | Korean BBQ with halal options, alcohol |
+| LYRA Restaurant | Greek-Med, halal options, alcohol |
+| Chocolat Uzma | Halal bakery/desserts |
+
+Already in MockData (skip): The Oakville Grill, RPM Steak.
+
+### ❌ False Positives — Do NOT Add
+NLP matched "halal" from nearby listings, not the restaurant itself.
+
+| Restaurant | Why removed |
+|-----------|------------|
+| Sinya Mediterranean | Explicitly listed as "Not Halal" on community sites |
+| Paulie Gee's Wicker Park | Pizza with pork (pork detected, 46% conf) |
+| Frontera Grill | Rick Bayless Mexican — pork/alcohol throughout |
+| Professor Pizza West Town | Pork toppings + alcohol |
+| Qing Xiang Yuan Dumplings | Chinese dumplings, pork-heavy |
+| The Crepe Shop | Pork crepes + alcohol |
+| Copper Fox Gastropub | Bar/gastropub, no halal markers |
+| Carnivale Chicago | Latin fusion, no real halal signal |
+| Taxim | Greek, alcohol, weak signal only |
+
+### ⚠️ Low Confidence — Needs Phone/Yelp Verification
+65% or lower confidence, only weak NLP signals (the word "halal" appeared near them, not about them).
+
+BadaBing Wings Zone, iCafe Chicago, The Gundis Kurdish Kitchen, Brightwok Kitchen, Anna's Thai Kitchen, Cafe 53, Krave Restaurant Bridgeview, SIFR Chicago, Burger MOOvment, Carnivale Chicago.
+
+### ⬜ Not Scraped (timed out or not reached)
+Green Street Smoked Meats (scraper hung on website), Slim's Hamburger, **Tandoor Char House** (likely halal — Indian tandoor), Dog Haus Biergarten (skip — biergarten), **Kapitan** (Filipino — unknown), RPM Steak (already in MockData).
+
+### Scraper Limitations
+- 65% confidence = only the word "halal" appeared in DDG results near the restaurant — NOT a reliable signal
+- 90% confidence = "zabiha", "certified", "100% halal" found in snippets — reliable
+- Negation guard misses URL slugs: "sinya-not-halal" was scored as positive (bug). Always cross-check 65% results manually.
+- DuckDuckGo is the only non-blocked search engine. Yelp/Google block all scrapers.
+
+---
+
+## Installed Claude Skills
+
+Global skills in `~/.claude/commands/` available in all sessions:
+
+| Skill | Command | Purpose |
+|-------|---------|---------|
+| **ios-simulator** | `/ios-simulator` | Run, manage, and screenshot iOS Simulator |
+| **stop-slop** | `/stop-slop` | Enforce concise, non-padded responses |
+| **caveman** | `/caveman` | Caveman thinking mode for first-principles design |
+| **caveman-commit** | `/caveman-commit` | Commit with caveman discipline |
+| **caveman-review** | `/caveman-review` | Code review in caveman style |
+| **caveman-compress** | `/caveman-compress` | Compress context like a caveman |
+| **security/second-opinion** | `/security/second-opinion` | Trail of Bits security review |
+| **security/static-analysis** | `/security/static-analysis` | Static analysis for vulnerabilities |
+| **security/differential-review** | `/security/differential-review` | Security diff review |
+| **security/insecure-defaults** | `/security/insecure-defaults` | Flag insecure defaults |
+| **security/supply-chain-audit** | `/security/supply-chain-audit` | Audit package dependencies |
+| **marketing/aso-audit** | `/marketing/aso-audit` | App Store Optimization audit |
+| **marketing/cold-email** | `/marketing/cold-email` | Cold email drafting |
+| **marketing/competitor-profiling** | `/marketing/competitor-profiling` | Competitor research |
+| **seo-machine/article** | `/seo-machine/article` | SEO article writing |
+| **seo-machine/landing-audit** | `/seo-machine/landing-audit` | Landing page SEO audit |
+| **superpowers/** | `/superpowers/<name>` | 14 skills: brainstorming, executing-plans, systematic-debugging, test-driven-development, etc. |
+| **ui-ux-pro-max** | `/ui-ux-pro-max/skill` | Design intelligence — SwiftUI stack supported |
+| **context-kit/bump-plugin** | `/context-kit/bump-plugin` | Context Engineering Kit |
+
+**UI/UX Pro Max search** (use directly in terminal):
+```bash
+python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --stack swiftui -n 3
+python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system
+```
+
+### Agency Agents (184 installed — `~/.claude/agents/`)
+Invoke with `@agent-name` in any Claude Code session. Most relevant for HalalFind:
+
+| Agent | `@` handle | Best for |
+|-------|-----------|---------|
+| Mobile App Builder | `@engineering-mobile-app-builder` | iOS feature planning, architecture |
+| Software Architect | `@engineering-software-architect` | System design, Supabase schema decisions |
+| Code Reviewer | `@engineering-code-reviewer` | PR review, Swift code quality |
+| Frontend Developer | `@engineering-frontend-developer` | SwiftUI patterns, layout |
+| Backend Architect | `@engineering-backend-architect` | Supabase RLS, API design |
+| App Store Optimizer | `@marketing-app-store-optimizer` | ASO copy, keywords, screenshots strategy |
+| Growth Hacker | `@marketing-growth-hacker` | Community launch, viral loops |
+| Content Creator | `@marketing-content-creator` | Social posts, community copy |
+| Reddit Community Builder | `@marketing-reddit-community-builder` | r/chicago, r/islam outreach |
+| Product Manager | `@product-manager` | Feature prioritization, roadmap |
+| Sprint Prioritizer | `@product-sprint-prioritizer` | What to build next |
+| UX Architect | `@design-ux-architect` | User flows, onboarding design |
+| UI Designer | `@design-ui-designer` | Visual design, SwiftUI polish |
+| Reality Checker | `@testing-reality-checker` | Sanity-check plans before building |
+| Senior Developer | `@engineering-senior-developer` | General Swift/iOS code help |
 
 ---
 
@@ -219,3 +572,13 @@ enum Config {
 - Do not put business logic in SwiftUI views
 - Do not use `ObservableObject` — use `@Observable`
 - Do not make `SupabaseService.client` a computed var (breaks auth session)
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

@@ -21,7 +21,16 @@ targets:
     type: application
     platform: iOS
     sources:
-      - HalalFind
+      - path: HalalFind
+        # SECURITY: AnthropicKeys.swift must NOT be compiled into the app binary.
+        # A key baked into the IPA is extractable with `strings` even when no
+        # Swift code references the constant. The Claude key now lives ONLY
+        # server-side in the supabase/functions/find-meal Edge Function (read from
+        # a Supabase secret). The Python discovery scripts read the key from
+        # scripts/.env — never from this Swift file — so excluding it breaks
+        # nothing. Keep the file on disk for local reference; just don't ship it.
+        excludes:
+          - Services/AnthropicKeys.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.halalapp.halalfind

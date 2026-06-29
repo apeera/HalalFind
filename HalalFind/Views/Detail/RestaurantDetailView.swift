@@ -6,54 +6,65 @@ struct RestaurantDetailView: View {
     @Environment(RestaurantStore.self) private var store
     @State private var showReportSheet = false
     @State private var reportReason = ""
-    @State private var showReportConfirmation = false
 
-    private var statusColor: Color {
-        switch restaurant.halalStatus {
-        case .fullyHalal: .green
-        case .partialHalal: .orange
-        case .unverified: .gray
-        }
-    }
+    private var statusColor: Color { restaurant.halalStatus.color }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                // Header
+            VStack(spacing: 0) {
+                // Hero map
                 mapThumbnail
-                    .frame(height: 180)
+                    .frame(height: 220)
                     .clipped()
 
-                VStack(alignment: .leading, spacing: 20) {
-                    // Status badge
-                    statusSection
+                VStack(spacing: 16) {
+                    // Identity card
+                    identityCard
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
 
-                    Divider()
+                    // Quick action buttons
+                    quickActions
+                        .padding(.horizontal, 16)
 
-                    // Details
-                    detailsSection
+                    // Info card
+                    infoCard
+                        .padding(.horizontal, 16)
 
-                    // Halal dishes (if partial)
+                    // Halal dishes
                     if !restaurant.halalDishes.isEmpty {
-                        Divider()
-                        halalDishesSection
+                        halalDishesCard
+                            .padding(.horizontal, 16)
                     }
 
                     // Tags
-                    Divider()
-                    tagsSection
+                    tagsCard
+                        .padding(.horizontal, 16)
 
-                    Divider()
-                    actionsSection
+                    // Report
+                    Button(role: .destructive) {
+                        showReportSheet = true
+                    } label: {
+                        Label("Report Incorrect Info", systemImage: "flag")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 32)
                 }
-                .padding()
+                .background(Color(.systemGroupedBackground))
             }
         }
-        .navigationTitle(restaurant.name)
+        .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 FavoriteButton(restaurant: restaurant)
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                ShareLink(item: shareText) {
+                    Image(systemName: "square.and.arrow.up")
+                }
             }
         }
         .sheet(isPresented: $showReportSheet) {
@@ -61,10 +72,12 @@ struct RestaurantDetailView: View {
         }
     }
 
+    // MARK: - Map
+
     private var mapThumbnail: some View {
         Map(initialPosition: .region(MKCoordinateRegion(
             center: restaurant.coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+            span: MKCoordinateSpan(latitudeDelta: 0.008, longitudeDelta: 0.008)
         ))) {
             Annotation(restaurant.name, coordinate: restaurant.coordinate) {
                 RestaurantAnnotationView(restaurant: restaurant, isSelected: true)
@@ -73,92 +86,179 @@ struct RestaurantDetailView: View {
         .disabled(true)
     }
 
-    private var statusSection: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(restaurant.name)
-                    .font(.title2)
-                    .fontWeight(.bold)
+    // MARK: - Identity card
 
-                HStack(spacing: 8) {
-                    Label(restaurant.halalStatus.displayName, systemImage: "checkmark.seal.fill")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(statusColor)
+    private var identityCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(restaurant.name)
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    if let cert = restaurant.certificationType {
-                        Text("·")
-                            .foregroundStyle(.secondary)
-                        Text(cert.displayName)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(statusColor)
+                                .frame(width: 8, height: 8)
+                            Text(restaurant.halalStatus.displayName)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(statusColor)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(statusColor.opacity(0.12), in: Capsule())
+
+                        if let cuisine = restaurant.cuisineType {
+                            Text(cuisine)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Spacer()
+                Text(restaurant.halalStatus.emoji)
+                    .font(.system(size: HFMetrics.statusEmoji))
+            }
+
+            statusNote
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Quick actions
+
+    private var quickActions: some View {
+        HStack(spacing: 12) {
+            if let phone = restaurant.phone {
+                QuickActionButton(icon: "phone.fill", label: "Call", color: .green) {
+                    if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
+                        UIApplication.shared.open(url)
                     }
                 }
             }
-            Spacer()
-            Text(restaurant.halalStatus.emoji)
-                .font(.system(size: 44))
+            QuickActionButton(icon: "map.fill", label: "Directions", color: .blue) {
+                openInMaps()
+            }
+            if let website = restaurant.website, let url = URL(string: website) {
+                QuickActionButton(icon: "globe", label: "Website", color: .purple) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            QuickActionButton(icon: "square.and.arrow.up", label: "Share", color: .gray) {
+                // ShareLink handled via toolbar
+            }
         }
     }
 
-    private var detailsSection: some View {
-        VStack(spacing: 12) {
+    // MARK: - Info card
+
+    private var infoCard: some View {
+        VStack(spacing: 0) {
+            infoRow(icon: "mappin.and.ellipse", color: .red, isFirst: true) {
+                Button(restaurant.address) { openInMaps() }
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .font(.subheadline)
+            }
+
             if let phone = restaurant.phone {
-                DetailRow(icon: "phone.fill", color: .green) {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "phone.fill", color: .green) {
                     Button(phone) {
                         if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
                             UIApplication.shared.open(url)
                         }
                     }
                     .foregroundStyle(.green)
+                    .font(.subheadline)
                 }
             }
 
-            DetailRow(icon: "mappin.and.ellipse", color: .red) {
-                Button(restaurant.address) {
-                    openInMaps()
-                }
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.leading)
-            }
-
-            if let website = restaurant.website, let websiteURL = URL(string: website) {
-                DetailRow(icon: "globe", color: .blue) {
-                    Link(website, destination: websiteURL)
+            if let website = restaurant.website, let url = URL(string: website) {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "globe", color: .blue) {
+                    Link(website, destination: url)
                         .foregroundStyle(.blue)
+                        .font(.subheadline)
                         .lineLimit(1)
                 }
             }
 
             if let price = restaurant.priceRange {
-                DetailRow(icon: "dollarsign.circle.fill", color: .purple) {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "dollarsign.circle.fill", color: .purple) {
                     Text(price.rawValue + " · " + priceLabel(price))
+                        .font(.subheadline)
                         .foregroundStyle(.primary)
                 }
             }
-        }
-    }
 
-    private var halalDishesSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Halal Dishes", systemImage: "fork.knife")
-                .font(.headline)
-            ForEach(restaurant.halalDishes, id: \.self) { dish in
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(.green)
-                        .frame(width: 6, height: 6)
-                    Text(dish)
+            if let date = restaurant.lastVerifiedDate {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "checkmark.shield.fill", color: .green, isLast: true) {
+                    Text("Verified \(date.formatted(.relative(presentation: .named)))")
                         .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private var tagsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Details", systemImage: "tag.fill")
+    private func infoRow<C: View>(icon: String, color: Color, isFirst: Bool = false, isLast: Bool = false, @ViewBuilder content: () -> C) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .frame(width: 20)
+                .padding(.leading, 16)
+            content()
+            Spacer()
+        }
+        .padding(.vertical, 14)
+        .padding(.trailing, 16)
+    }
+
+    // MARK: - Halal dishes
+
+    private var halalDishesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Halal Dishes", systemImage: "fork.knife")
                 .font(.headline)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+
+            VStack(spacing: 0) {
+                ForEach(Array(restaurant.halalDishes.enumerated()), id: \.offset) { i, dish in
+                    if i > 0 { Divider().padding(.leading, 16) }
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: 7, height: 7)
+                        Text(dish)
+                            .font(.subheadline)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+            .padding(.bottom, 2)
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Tags
+
+    private var tagsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Details")
+                .font(.headline)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
 
             FlowLayout(spacing: 8) {
                 if restaurant.alcoholServed {
@@ -169,40 +269,20 @@ struct RestaurantDetailView: View {
                 if restaurant.sharedKitchen {
                     TagView(text: "Shared Kitchen", color: .orange)
                 }
-                if let cuisine = restaurant.cuisineType {
-                    TagView(text: cuisine, color: .blue)
-                }
                 if let source = restaurant.verifiedBy, let label = source.userFacingLabel {
                     TagView(text: label, color: .purple)
                 }
                 if restaurant.confidenceScore < 0.8 {
-                    TagView(text: "Lower Confidence", color: .gray)
+                    TagView(text: "Community Reported", color: .gray)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
         }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private var actionsSection: some View {
-        VStack(spacing: 12) {
-            Button {
-                openInMaps()
-            } label: {
-                Label("Open in Maps", systemImage: "map.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.green)
-
-            Button(role: .destructive) {
-                showReportSheet = true
-            } label: {
-                Label("Report Incorrect Info", systemImage: "flag")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(.red)
-        }
-    }
+    // MARK: - Report sheet
 
     private var reportSheet: some View {
         NavigationStack {
@@ -223,13 +303,48 @@ struct RestaurantDetailView: View {
                         Task {
                             try? await store.report(restaurant: restaurant, reason: reportReason)
                             showReportSheet = false
-                            showReportConfirmation = true
                         }
                     }
                     .disabled(reportReason.isEmpty)
                 }
             }
         }
+    }
+
+    // MARK: - Status note (actionable hidden-halal / alcohol explainer)
+
+    @ViewBuilder
+    private var statusNote: some View {
+        if restaurant.halalStatus == .partialHalal {
+            StatusCallout(icon: "fork.knife", tint: .orange, text: partialHalalText)
+        } else if restaurant.halalStatus == .fullyHalal && restaurant.alcoholServed {
+            StatusCallout(
+                icon: "info.circle.fill",
+                tint: .green,
+                text: "All food here is halal. This spot also serves alcohol — shown "
+                    + "separately, it doesn’t change the halal status."
+            )
+        }
+    }
+
+    private var partialHalalText: String {
+        guard !restaurant.halalDishes.isEmpty else {
+            return "Only some dishes here are halal — confirm with staff before ordering."
+        }
+        let items = restaurant.halalDishes.prefix(2).joined(separator: ", ")
+        return "Only some dishes here are halal. Ask for: \(items). Confirm with staff before ordering."
+    }
+
+    // MARK: - Helpers
+
+    private var shareText: String {
+        var parts = ["\(restaurant.name) — \(restaurant.halalStatus.displayName)"]
+        if !restaurant.halalDishes.isEmpty {
+            parts.append("Halal dishes: \(restaurant.halalDishes.joined(separator: ", "))")
+        }
+        parts.append(restaurant.address)
+        parts.append("Found on HalalFind")
+        return parts.joined(separator: "\n")
     }
 
     private func openInMaps() {
@@ -241,13 +356,45 @@ struct RestaurantDetailView: View {
 
     private func priceLabel(_ price: PriceRange) -> String {
         switch price {
-        case .budget: "Budget"
+        case .budget:   "Budget"
         case .moderate: "Moderate"
-        case .upscale: "Upscale"
-        case .fine: "Fine Dining"
+        case .upscale:  "Upscale"
+        case .fine:     "Fine Dining"
         }
     }
 }
+
+// MARK: - Quick action button
+
+struct QuickActionButton: View {
+    let icon: String
+    let label: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(color.opacity(0.12))
+                        .frame(width: 52, height: 52)
+                    Image(systemName: icon)
+                        .font(.system(size: 20))
+                        .foregroundStyle(color)
+                }
+                Text(label)
+                    .font(.caption2)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Shared components
 
 struct DetailRow<Content: View>: View {
     let icon: String

@@ -71,7 +71,7 @@ struct ProfileView: View {
                                 Text("Upgrade to Premium")
                                     .fontWeight(.semibold)
                                     .foregroundStyle(.primary)
-                                Text("Trip Planner, Roulette & more")
+                                Text("Surprise Me, AI picks & more")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

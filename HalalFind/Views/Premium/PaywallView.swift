@@ -13,7 +13,8 @@ struct PaywallView: View {
         ("heart.fill",        .red,    "Unlimited Saves",     "Save every halal spot you discover"),
         ("clock.fill",        .blue,   "Visit History",       "Track every restaurant you've been to"),
         ("map.fill",          .green,  "Trip Planner",        "Build halal-friendly itineraries"),
-        ("dice.fill",         .orange, "Restaurant Roulette", "Let HalalFind pick your next meal"),
+        ("sparkles",          .orange, "Surprise Me",         "Let HalalFind pick your next meal"),
+        ("wand.and.stars",   .purple, "Find My Meal (AI)",   "Describe your craving, get instant picks"),
         ("star.fill",         .yellow, "Early Access",        "New features before anyone else"),
     ]
 
