@@ -28,7 +28,7 @@ zabiha,muslim,halal food,restaurant,near me,finder,chicago,ramadan,iftar,steak,w
 - Revisit quarterly with App Store Connect search-term data.
 
 ## Promotional Text  (max 170 chars — updatable anytime without review)
-**Now 500+ verified halal spots across Chicago — including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.**  — 168 chars
+**Now 450+ verified halal spots across Chicago — including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.**  — 168 chars
 
 ---
 
@@ -42,7 +42,7 @@ HalalFind is the halal restaurant map built for Chicago Muslims — and it goes 
 Other apps only show places that self-identify as halal. We trace the actual food — menus, suppliers, and sources — to find halal options that would otherwise stay invisible. If a place isn't confirmed halal, it doesn't go on the map.
 
 **WHAT YOU GET**
-• 500+ verified halal restaurants across Chicago & suburbs
+• 450+ verified halal restaurants across Chicago & suburbs
 • Clear status on every spot:
    ✅ Fully Halal — all the food is halal
    🟡 Hidden Halal — only some dishes (e.g. the halal wagyu at a steakhouse)
@@ -67,7 +67,7 @@ Made by a Chicago Muslim who got tired of guessing. Eat with confidence.
 ---
 
 ## What's New  (version notes — for 1.0)
-Welcome to HalalFind! 500+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
+Welcome to HalalFind! 450+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
 
 ---
 
@@ -78,8 +78,8 @@ Welcome to HalalFind! 500+ verified halal restaurants across Chicago, including 
 - **Support URL:** _(host `docs/support.html` — e.g. `https://<your-host>/support.html`)_
 - **Price:** Free (with Premium subscription IAP)
 
-## Screenshots plan (6.7" iPhone — required)
-Capture on iPhone 17 Pro simulator, 5–6 frames, each with a one-line caption overlay:
+## Screenshots plan (6.9" iPhone — required, 1320×2868)
+Capture on iPhone 17 Pro Max simulator (or upscale the 17 Pro 1206×2622 set — Apple validates dimensions, not source). 5–6 frames, each with a one-line caption overlay:
 1. **Map full of green/orange pins** — "Every halal spot in Chicago, verified."
 2. **A hidden-halal detail (e.g. Ocean Prime)** showing the specific halal cut — "Hidden halal no other app lists."
 3. **List view with filter chips** — "Filter by fully halal, no alcohol, cuisine."
