@@ -45,3 +45,21 @@ venv/
 
 # Claude Code
 .claude/
+
+# Pipeline working data — regenerable scratch (logs, backups, verdicts, call sheets,
+# scraped/discovery output). Keep only source (.py/.sh) + reference data below.
+scripts/*.csv
+scripts/*.json
+scripts/*.log
+scripts/*.txt
+scripts/*.bak
+scripts/*.png
+# Kept: blank community-import template + the blocklist the verifier reads
+!scripts/template.csv
+!scripts/known_not_halal.csv
+
+# Generated knowledge graph (run `graphify update .` to regenerate)
+graphify-out/
+
+# Supabase CLI temp
+supabase/.temp/

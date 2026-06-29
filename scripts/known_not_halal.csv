@@ -1,0 +1,18 @@
+name,address,reason,confirmed_by,date
+bb.q Chicken (Lincoln Park),"Lincoln Park, Chicago, IL",Not halal at this location despite chain being halal elsewhere (e.g. DC). Per-location verification caught it.,user,2026-06-16
+Wingstop (Lincoln Park),"1251 W Fullerton Ave, Chicago, IL 60614",Web-verified NOT halal 2026-06-19: no US Wingstop is halal-certified/zabiha.,web_verify,2026-06-19
+Giordano's (E Randolph),"130 E Randolph St, Chicago, IL 60601",Web-verified NOT halal 2026-06-19: only the Des Plaines IL Giordano's has halal; this location does not.,web_verify,2026-06-19
+"il Porcellino","59 West Hubbard Street, Chicago, IL 60654",Zabihah-listed but web-verified NOT halal 2026-06-19: The restaurant's own Business Manager responded on Yelp to the direct question 'Do you serve Creekst,web_verify,2026-06-19
+Gyu-Kaku Japanese BBQ (Chicago),"Chicago, IL",Menu-engine 2026-06-19: domestic Certified Angus beef + pork on menu — not halal.,menu_engine,2026-06-19
+The Capital Grille (Chicago),"Chicago, IL",Menu-engine 2026-06-19: all beef domestic USDA Prime/Certified Angus — corporate-confirmed not halal.,menu_engine,2026-06-19
+"El Che Steakhouse & Bar","845 W Washington Blvd, Chicago, IL 60607",gmaps-list but web not halal 2026-06-20,web_verify,2026-06-20
+Professor Pizza Slice & Pie - West Town,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Carnivale Chicago,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Paulie Gee's Wicker Park,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Qing Xiang Yuan Dumplings,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Taxim,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Carnivale,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Frontera Grill,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Sinya Mediterranean,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
+Nando's PERi-PERi
+Aba
