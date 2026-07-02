@@ -87,10 +87,28 @@ final class AIService {
                 let idString = pick["id"] as? String,
                 let uuid = UUID(uuidString: idString),
                 let restaurant = restaurantByID[uuid],
-                let reason = pick["reason"] as? String
+                let rawReason = pick["reason"] as? String
             else { return nil }
-            return AIPick(id: uuid, restaurant: restaurant, reason: reason)
+            return AIPick(id: uuid, restaurant: restaurant, reason: Self.sanitizeReason(rawReason))
         }
+    }
+
+    // Defense in depth against prompt injection: the Edge Function already
+    // validates every id and caps/strips the reason, but we ALSO strip control/
+    // bidi characters and cap length here before the reason is rendered next to
+    // the (authoritative, DB-derived) status badge. The displayed halal status
+    // never comes from this text — only from `restaurant.halalStatus`.
+    private static func sanitizeReason(_ raw: String) -> String {
+        var out = ""
+        for scalar in raw.unicodeScalars {
+            let codePoint = scalar.value
+            let banned = codePoint <= 0x1F || (0x7F...0x9F).contains(codePoint)
+                || (0x200B...0x200F).contains(codePoint) || (0x202A...0x202E).contains(codePoint)
+                || (0x2066...0x2069).contains(codePoint)
+            out.unicodeScalars.append(banned ? " " : scalar)
+        }
+        let collapsed = out.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return String(collapsed.prefix(200))
     }
 }
 

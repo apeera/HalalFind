@@ -97,9 +97,15 @@ CREATE TABLE reports (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Auto-increment report_count on restaurants when a report is filed
+-- Auto-increment report_count on restaurants when a report is filed.
+-- SECURITY DEFINER: reports are inserted by the anon role, which has no UPDATE
+-- policy on restaurants — without this, RLS filters the UPDATE to 0 rows and the
+-- counter never moves. search_path pinned. See harden_community_security.sql.
+-- ⚠️ report_count is a soft, attacker-inflatable moderation signal — NEVER use it
+-- to auto-hide a listing without counting distinct authenticated reporters.
 CREATE OR REPLACE FUNCTION increment_report_count()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
+RETURNS TRIGGER LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
     UPDATE restaurants SET report_count = report_count + 1 WHERE id = NEW.restaurant_id;
     RETURN NEW;

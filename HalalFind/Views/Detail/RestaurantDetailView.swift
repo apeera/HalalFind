@@ -131,6 +131,19 @@ struct RestaurantDetailView: View {
 
     // MARK: - Quick actions
 
+    // Only allow http/https website links. `restaurant.website` is community/
+    // pipeline-sourced (untrusted) and `URL(string:)` would otherwise accept any
+    // scheme (tel:, sms:, shortcuts://, a third-party app's custom scheme) and
+    // launch it on tap. Gate every open on this scheme-checked URL.
+    private var websiteURL: URL? {
+        guard let website = restaurant.website,
+              let url = URL(string: website),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https"
+        else { return nil }
+        return url
+    }
+
     private var quickActions: some View {
         HStack(spacing: 12) {
             if let phone = restaurant.phone {
@@ -143,7 +156,7 @@ struct RestaurantDetailView: View {
             QuickActionButton(icon: "map.fill", label: "Directions", color: .blue) {
                 openInMaps()
             }
-            if let website = restaurant.website, let url = URL(string: website) {
+            if let url = websiteURL {
                 QuickActionButton(icon: "globe", label: "Website", color: .purple) {
                     UIApplication.shared.open(url)
                 }
@@ -178,10 +191,10 @@ struct RestaurantDetailView: View {
                 }
             }
 
-            if let website = restaurant.website, let url = URL(string: website) {
+            if let url = websiteURL {
                 Divider().padding(.leading, 44)
                 infoRow(icon: "globe", color: .blue) {
-                    Link(website, destination: url)
+                    Link(url.absoluteString, destination: url)
                         .foregroundStyle(.blue)
                         .font(.subheadline)
                         .lineLimit(1)
