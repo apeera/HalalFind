@@ -97,8 +97,7 @@ struct RestaurantDetailView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(restaurant.name)
-                        .font(.title2)
-                        .fontWeight(.bold)
+                        .font(.hfDisplay(.title2, .bold))
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 8) {

@@ -25,7 +25,7 @@ struct RestaurantRowView: View {
             // Main content
             VStack(alignment: .leading, spacing: 4) {
                 Text(restaurant.name)
-                    .font(.headline)
+                    .font(.hfDisplay(.headline))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 

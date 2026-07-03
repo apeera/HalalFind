@@ -98,9 +98,23 @@ struct StatusCallout: View {
     }
 }
 
-// MARK: - Motion (one spring, used everywhere)
+// MARK: - Typography (rounded display voice)
+
+extension Font {
+    /// Display voice for names, the verdict label, distances, prices, big numbers.
+    /// SF Pro Rounded reads warm and confident (the Beli/Apple-Fitness register)
+    /// vs the default system look — native, Dynamic-Type safe, no custom fonts.
+    /// Body/metadata keep the default SF Pro scale (see CLAUDE.md type scale).
+    static func hfDisplay(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold) -> Font {
+        .system(style, design: .rounded).weight(weight)
+    }
+}
+
+// MARK: - Motion (named springs, used everywhere)
 
 extension Animation {
-    /// Standard spring for state changes (favorite toggle, filter, selection).
+    /// Standard spring for state changes (filter, selection, toggle).
     static let hfSpring = Animation.spring(response: 0.3, dampingFraction: 0.7)
+    /// Celebratory spring for moments worth a beat (favorite, verdict, roulette land).
+    static let hfSpringPop = Animation.spring(response: 0.35, dampingFraction: 0.6)
 }
