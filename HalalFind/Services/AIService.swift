@@ -9,6 +9,7 @@ struct AIPick: Identifiable {
 }
 
 @Observable
+@MainActor
 final class AIService {
     var isLoading = false
     var errorMessage: String?
@@ -79,7 +80,7 @@ final class AIService {
         else { return [] }
 
         let restaurantByID: [UUID: Restaurant] = Dictionary(
-            uniqueKeysWithValues: restaurants.compactMap { r in (r.id, r) }
+            uniqueKeysWithValues: restaurants.compactMap { rest in (rest.id, rest) }
         )
 
         return picks.compactMap { pick -> AIPick? in

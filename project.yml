@@ -40,6 +40,9 @@ targets:
         INFOPLIST_FILE: HalalFind/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # iPhone-only for v1: the UI is untested on iPad, and a universal app
+        # forces 13" iPad screenshots + iPad review. Revisit deliberately later.
+        TARGETED_DEVICE_FAMILY: 1
     entitlements:
       path: HalalFind/HalalFind.entitlements
       properties:
@@ -57,6 +60,9 @@ targets:
       properties:
         CFBundleDisplayName: HalalFind
         NSLocationWhenInUseUsageDescription: "HalalFind uses your location to find nearby halal restaurants"
+        # Uses only standard encryption (HTTPS) — skips the export-compliance
+        # question on every App Store Connect upload.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: ""
           UIImageName: ""

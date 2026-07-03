@@ -6,7 +6,6 @@ struct MapContainerView: View {
     @Environment(LocationService.self) private var locationService
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
-    @AppStorage("hasSeenHalalLegend") private var hasSeenLegend = false
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 41.8781, longitude: -87.6298),
@@ -27,10 +26,25 @@ struct MapContainerView: View {
             }
             UserAnnotation()
         }
+        // Hide Apple's own restaurant POI pins so they don't compete with our
+        // verified green/orange status pins at city zoom.
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControls {
             MapCompass()
             MapUserLocationButton()
             MapScaleView()
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                if store.usingFallbackData, let message = store.errorMessage {
+                    OfflineBanner(message: message) {
+                        Task { await store.load() }
+                    }
+                }
+                if locationService.authorizationStatus == .denied {
+                    LocationDeniedBanner()
+                }
+            }
         }
         .onChange(of: locationService.userLocation) { _, location in
             if let location {
@@ -45,12 +59,15 @@ struct MapContainerView: View {
         .overlay(alignment: .topTrailing) {
             Button { showLegend = true } label: {
                 Image(systemName: "info.circle.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.white)
-                    .shadow(radius: 3)
+                    .font(.system(size: 20))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .background(.regularMaterial, in: Circle())
+                    .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
             }
-            .padding(.trailing, 16)
-            .padding(.top, 16)
+            .accessibilityLabel("What the colors mean")
+            .padding(.trailing, 12)
+            .padding(.top, 60)
         }
         .overlay(alignment: .top) {
             if showZoomHint {
@@ -85,12 +102,6 @@ struct MapContainerView: View {
                 .presentationDragIndicator(.visible)
         }
         .onAppear {
-            if !hasSeenLegend {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                    showLegend = true
-                    hasSeenLegend = true
-                }
-            }
             showZoomHintIfNeeded(count: store.filteredRestaurants.count)
         }
         .onChange(of: store.filteredRestaurants.count) { _, count in
@@ -115,12 +126,19 @@ private struct CompactLegend: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 9) {
-                // Only the verified statuses are shown by default (unverified is opt-in)
+                // Only the verified statuses are shown by default (unverified is
+                // opt-in). Mini pins use the same per-status glyph as the map so
+                // the legend↔pin mapping survives colorblindness/grayscale.
                 ForEach([HalalStatus.fullyHalal, .partialHalal], id: \.self) { status in
                     HStack(spacing: 4) {
-                        Circle()
-                            .fill(status.color)
-                            .frame(width: 8, height: 8)
+                        ZStack {
+                            Circle()
+                                .fill(status.color)
+                                .frame(width: 14, height: 14)
+                            Image(systemName: status.pinSymbol)
+                                .font(.system(size: 7, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
                         Text(status.displayName)
                             .font(.caption2)
                             .fontWeight(.medium)
@@ -137,6 +155,38 @@ private struct CompactLegend: View {
             .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Map legend: what the pin colors mean")
+    }
+}
+
+// MARK: - Location denied banner
+
+/// Shown when location permission is denied so the map doesn't silently sit on
+/// downtown Chicago with no explanation. One tap opens the app's Settings page.
+private struct LocationDeniedBanner: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "location.slash")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text("Location is off — showing Chicago")
+                .font(.caption)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                Link("Enable", destination: url)
+                    .font(.caption.weight(.semibold))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color(.separator).opacity(0.4))
+                .frame(height: 0.5)
+        }
     }
 }
 

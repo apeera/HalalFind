@@ -6,7 +6,6 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var showFilter = false
     @State private var showSubmit = false
-    @State private var showPaywall = false
     @State private var showSaved = false
     @State private var showFindMyMeal = false
     @State private var showHalalCheck = false
@@ -35,26 +34,24 @@ struct ContentView: View {
                                 Image(systemName: "heart.fill")
                                     .foregroundStyle(.green)
                             }
+                            .accessibilityLabel("Saved restaurants")
                         }
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button { showHalalCheck = true } label: {
                                 Image(systemName: "magnifyingglass.circle.fill")
                                     .foregroundStyle(.green)
                             }
+                            .accessibilityLabel("Check if a place is halal")
                         }
                     }
             }
             .tabItem { Label("List", systemImage: "list.bullet") }
             .tag(1)
 
-            // Surprise Me (premium)
+            // Surprise Me (free — a random pick from the current filters)
             NavigationStack {
-                if subscriptions.isPremium {
-                    SurpriseMeView()
-                        .environment(store)
-                } else {
-                    SurpriseMeLockedView { showPaywall = true }
-                }
+                SurpriseMeView()
+                    .environment(store)
             }
             .tabItem { Label("Surprise Me", systemImage: "sparkles") }
             .tag(2)
@@ -79,10 +76,6 @@ struct ContentView: View {
             NavigationStack { SavedListView() }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showPaywall) {
-            PaywallView()
-                .environment(subscriptions)
         }
         .sheet(isPresented: $showHalalCheck) {
             HalalCheckView(onSubmit: {
@@ -109,6 +102,7 @@ struct ContentView: View {
                 Image(systemName: "plus.circle.fill")
                     .foregroundStyle(.green)
             }
+            .accessibilityLabel("Add a restaurant")
         }
         ToolbarItem(placement: .navigationBarTrailing) {
             Button { showFilter = true } label: {
@@ -122,46 +116,8 @@ struct ContentView: View {
                     }
                 }
             }
+            .accessibilityLabel("Filters")
+            .accessibilityValue(store.activeFilterCount > 0 ? "\(store.activeFilterCount) active" : "None active")
         }
-    }
-}
-
-// MARK: - Surprise Me locked state
-
-private struct SurpriseMeLockedView: View {
-    let onUpgrade: () -> Void
-
-    var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "sparkles")
-                .font(.system(size: 72))
-                .foregroundStyle(.orange)
-
-            VStack(spacing: 8) {
-                Text("Surprise Me")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                Text("Can't decide? Let HalalFind pick a restaurant for you — from your current filters.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-
-            Button(action: onUpgrade) {
-                Label("Unlock with Premium", systemImage: "star.fill")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.orange)
-            .padding(.horizontal, 32)
-
-            Spacer()
-        }
-        .navigationTitle("Surprise Me")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

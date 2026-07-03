@@ -161,9 +161,25 @@ struct RestaurantDetailView: View {
                     UIApplication.shared.open(url)
                 }
             }
-            QuickActionButton(icon: "square.and.arrow.up", label: "Share", color: .gray) {
-                // ShareLink handled via toolbar
+            // Real ShareLink styled like the other quick actions — never a dead button.
+            ShareLink(item: shareText) {
+                VStack(spacing: 6) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color.gray.opacity(0.12))
+                            .frame(width: 52, height: 52)
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 20))
+                            .foregroundStyle(.gray)
+                    }
+                    Text("Share")
+                        .font(.caption2)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.plain)
         }
     }
 

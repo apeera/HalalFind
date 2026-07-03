@@ -14,7 +14,10 @@ struct RestaurantAnnotationView: View {
                     .frame(width: isSelected ? 40 : 30, height: isSelected ? 40 : 30)
                     .shadow(color: statusColor.opacity(0.4), radius: isSelected ? 6 : 3, y: 2)
 
-                Image(systemName: "fork.knife")
+                // Per-status glyph (Theme.pinSymbol) — green vs orange hue alone
+                // is indistinguishable to deuteranopic users; the shape carries
+                // the verdict too.
+                Image(systemName: restaurant.halalStatus.pinSymbol)
                     .font(.system(size: isSelected ? 16 : 11, weight: .semibold))
                     .foregroundStyle(.white)
             }
@@ -24,7 +27,10 @@ struct RestaurantAnnotationView: View {
                 .fill(statusColor)
                 .frame(width: isSelected ? 12 : 9, height: isSelected ? 8 : 6)
         }
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isSelected)
+        .animation(.hfSpring, value: isSelected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(restaurant.name), \(restaurant.halalStatus.displayName)")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -100,6 +106,7 @@ struct RestaurantCardView: View {
                         .foregroundStyle(.secondary)
                         .padding(10)
                 }
+                .accessibilityLabel("Close")
             }
         }
         .buttonStyle(.plain)

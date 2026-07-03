@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC7F603645B94589B5BAC10 /* Restaurant.swift */; };
+		13C46DBC246B0404B6D5D3C4 /* settings.local.json in Resources */ = {isa = PBXBuildFile; fileRef = E3B76075655F2646436A9ECE /* settings.local.json */; };
 		16106A1230674949D99908B4 /* MockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCDCBDDAA65C608C3866658 /* MockData.swift */; };
 		1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B9FBE25431FE8FC358B1FC /* LocationService.swift */; };
 		1CC0004B8B8CD5A19D9D8DA2 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 3DE93A486C654CB0BA039C48 /* Supabase */; };
@@ -82,6 +83,7 @@
 		CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CFC7F603645B94589B5BAC10 /* Restaurant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Restaurant.swift; sourceTree = "<group>"; };
 		DE6EAEE6D35E9D44086FF657 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
+		E3B76075655F2646436A9ECE /* settings.local.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = settings.local.json; sourceTree = "<group>"; };
 		E62B3BB1BD910E25B464F1CB /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		EDCDCBDDAA65C608C3866658 /* MockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockData.swift; sourceTree = "<group>"; };
 		F008AA8CDB275FD2AF715220 /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseService.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 				BCDEF64A846926D7BD6B5F87 /* Info.plist */,
 				6247929F2CF7D64BF8E6C8D5 /* PrivacyInfo.xcprivacy */,
 				860B0F37F2BA0324302AD65E /* Theme.swift */,
+				D34409448E7533BBA3FC4A1A /* .claude */,
 				25DF493EDB70C58BDFD397AE /* Models */,
 				A5E629B3C376659DC7BE4AEA /* Services */,
 				436D610D024A869628744E08 /* Views */,
@@ -259,6 +262,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		D34409448E7533BBA3FC4A1A /* .claude */ = {
+			isa = PBXGroup;
+			children = (
+				E3B76075655F2646436A9ECE /* settings.local.json */,
+			);
+			path = .claude;
+			sourceTree = "<group>";
+		};
 		E59CF0486761DFE58A97E120 /* Map */ = {
 			isa = PBXGroup;
 			children = (
@@ -343,6 +354,7 @@
 			files = (
 				FAF64DBE13007949D71FFE38 /* Assets.xcassets in Resources */,
 				8D37D2BF4C7F90174603EC97 /* PrivacyInfo.xcprivacy in Resources */,
+				13C46DBC246B0404B6D5D3C4 /* settings.local.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -410,7 +422,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -550,7 +562,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.9;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

@@ -2,6 +2,7 @@ import Foundation
 import RevenueCat
 
 @Observable
+@MainActor
 final class SubscriptionService {
     var isPremium = false
     var currentOffering: Offering?

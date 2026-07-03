@@ -4,6 +4,7 @@ import AuthenticationServices
 import CryptoKit
 
 @Observable
+@MainActor
 final class AuthService {
 
     enum State {
@@ -121,6 +122,20 @@ final class AuthService {
         state = .signedOut
     }
 
+    // Permanently delete the signed-in user's account (App Store 5.1.1(v)).
+    // Runs server-side via the delete-account Edge Function (service role →
+    // Admin API), which derives the user from the JWT and cascades favorites.
+    // A local sign-out alone does NOT satisfy the guideline.
+    func deleteAccount() async throws {
+        guard let client else { throw AppError.notConfigured }
+        let result: DeleteAccountResponse = try await client.functions.invoke(
+            "delete-account", options: FunctionInvokeOptions()
+        )
+        guard result.success else { throw AuthError.deletionFailed }
+        try? await client.auth.signOut()
+        state = .signedOut
+    }
+
     // MARK: - Private helpers
 
     private func randomNonceString(length: Int = 32) -> String {
@@ -152,11 +167,17 @@ final class AuthService {
 enum AuthError: LocalizedError {
     case appleSignInFailed
     case missingNonce
+    case deletionFailed
 
     var errorDescription: String? {
         switch self {
         case .appleSignInFailed: "Apple Sign In failed. Please try again."
         case .missingNonce: "Authentication error. Please try again."
+        case .deletionFailed: "Couldn't delete your account. Please try again."
         }
     }
+}
+
+private struct DeleteAccountResponse: Decodable {
+    let success: Bool
 }

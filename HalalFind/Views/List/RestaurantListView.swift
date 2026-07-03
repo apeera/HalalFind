@@ -80,6 +80,14 @@ struct RestaurantListView: View {
             }
         }
         .searchable(text: $store.searchText, prompt: "Search restaurants, cuisines...")
+        .refreshable { await store.load() }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if store.usingFallbackData, let message = store.errorMessage {
+                OfflineBanner(message: message) {
+                    Task { await store.load() }
+                }
+            }
+        }
     }
 
     // MARK: - Quick filter chip bar (independent toggles — combinable)
@@ -231,5 +239,38 @@ struct PressScaleStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Offline / sample-data banner
+
+/// Shown when the list is NOT live server data, so a stale or sample halal
+/// verdict is never mistaken for a freshly-verified one.
+struct OfflineBanner: View {
+    let message: String
+    let onRetry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wifi.slash")
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button("Retry", action: onRetry)
+                .font(.caption.weight(.semibold))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color(.separator).opacity(0.4))
+                .frame(height: 0.5)
+        }
     }
 }

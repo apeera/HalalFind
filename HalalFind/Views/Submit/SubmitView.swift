@@ -128,8 +128,11 @@ struct SubmitView: View {
             try await store.submit(submission)
             didSubmit = true
         } catch {
-            errorMessage = "Submission saved locally. It will sync when connected."
-            didSubmit = true
+            // Keep the form (their typed content is still in @State) and tell
+            // the truth: nothing was saved. Never show the success screen on
+            // failure — community tips are the data moat; don't vaporize them
+            // behind a fake "received."
+            errorMessage = "Couldn't send your submission — check your connection and tap Submit again."
         }
         isSubmitting = false
     }

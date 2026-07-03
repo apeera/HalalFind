@@ -21,6 +21,18 @@ extension HalalStatus {
         case .unverified:   "Not yet confirmed — call ahead"
         }
     }
+
+    /// SF Symbol paired with the status color on map pins and legends.
+    /// Status must NEVER be communicated by hue alone — green vs orange is the
+    /// exact pair deuteranopic users confuse, so every pin carries a distinct
+    /// glyph: checkmark = fully halal, fork = specific dishes, ? = unverified.
+    var pinSymbol: String {
+        switch self {
+        case .fullyHalal:   "checkmark"
+        case .partialHalal: "fork.knife"
+        case .unverified:   "questionmark"
+        }
+    }
 }
 
 // MARK: - Metrics (8pt grid — keep sizing consistent across views)

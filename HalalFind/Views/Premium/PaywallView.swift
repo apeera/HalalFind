@@ -9,13 +9,11 @@ struct PaywallView: View {
     @State private var isRestoring = false
     @State private var errorMessage: String?
 
+    // Only features that actually ship today. Do NOT list unbuilt features —
+    // App Review purchases in sandbox and a "coming soon" screen is a rejection.
     private let features: [(icon: String, color: Color, title: String, detail: String)] = [
-        ("heart.fill",        .red,    "Unlimited Saves",     "Save every halal spot you discover"),
-        ("clock.fill",        .blue,   "Visit History",       "Track every restaurant you've been to"),
-        ("map.fill",          .green,  "Trip Planner",        "Build halal-friendly itineraries"),
-        ("sparkles",          .orange, "Surprise Me",         "Let HalalFind pick your next meal"),
-        ("wand.and.stars",   .purple, "Find My Meal (AI)",   "Describe your craving, get instant picks"),
-        ("star.fill",         .yellow, "Early Access",        "New features before anyone else"),
+        ("wand.and.stars",       .purple, "Find My Meal (AI)",   "Describe your craving — get instant halal picks"),
+        ("heart.text.square.fill", .green, "Support the mission", "Fund independent halal verification across Chicago"),
     ]
 
     var body: some View {
@@ -56,7 +54,7 @@ struct PaywallView: View {
                 .font(.title2)
                 .fontWeight(.bold)
 
-            Text("Support the app and unlock everything")
+            Text("Unlock Find My Meal and support the app")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -149,12 +147,22 @@ struct PaywallView: View {
             }
             .disabled(isPurchasing || isRestoring)
 
-            Text("Cancel anytime. Billed through the App Store.")
+            Text("Auto-renewable subscription. Payment is charged to your Apple ID and renews automatically unless canceled at least 24 hours before the period ends. Manage or cancel anytime in Settings.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, 24)
+
+            if let privacyURL = URL(string: "https://www.notion.so/Privacy-Policy-HalalFind-35713a1844b480e3ad83f93f0f361dc9"),
+               let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                HStack(spacing: 6) {
+                    Link("Privacy Policy", destination: privacyURL)
+                    Text("·").foregroundStyle(.secondary)
+                    Link("Terms of Use", destination: termsURL)
+                }
+                .font(.caption2)
                 .padding(.bottom, 32)
+            }
         }
         .padding(.horizontal, 20)
     }

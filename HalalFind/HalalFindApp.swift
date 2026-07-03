@@ -17,10 +17,13 @@ struct HalalFindApp: App {
                     .environment(auth)
                     .environment(subscriptions)
                     .task {
+                        // Configure RevenueCat FIRST — it's synchronous, and any
+                        // Purchases.shared access before configure() fatalErrors.
+                        // PaywallView.refresh() can run during the awaits below.
+                        subscriptions.configure()
                         locationService.requestPermission()
                         await store.load()
                         await auth.initialize()
-                        subscriptions.configure()
                     }
                     .onChange(of: auth.currentUserID) { _, newID in
                         if let id = newID {

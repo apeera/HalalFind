@@ -20,6 +20,7 @@ struct FavoriteButton: View {
                 .foregroundStyle(isFavorited ? .red : .secondary)
                 .contentTransition(.symbolEffect(.replace))
         }
+        .accessibilityLabel(isFavorited ? "Remove from saved" : "Save restaurant")
         .sheet(isPresented: $showAuthPrompt) {
             AuthPromptView()
         }

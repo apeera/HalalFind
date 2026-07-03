@@ -2,15 +2,28 @@ import Foundation
 import Combine
 
 @Observable
+@MainActor
 final class RestaurantStore {
     var allRestaurants: [Restaurant] = []
     var favoriteIDs: Set<UUID> = []
     var isLoading = false
     var errorMessage: String?
+    /// True when the list on screen is NOT live server data (offline cache or
+    /// sample data). Views surface a banner so a stale/sample halal verdict is
+    /// never presented as if it were freshly verified.
+    var usingFallbackData = false
     var searchText = ""
     var filters = FilterOptions()
 
     private let supabaseService = SupabaseService.shared
+
+    // Last-known-good fetch, persisted so an offline launch shows the real list
+    // instead of frozen mock data.
+    private var cacheURL: URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("restaurants_cache.json")
+    }
 
     var filteredRestaurants: [Restaurant] {
         var results = allRestaurants
@@ -62,11 +75,40 @@ final class RestaurantStore {
         isLoading = true
         errorMessage = nil
         do {
-            allRestaurants = try await supabaseService.fetchRestaurants()
-        } catch {
+            let fetched = try await supabaseService.fetchRestaurants()
+            allRestaurants = fetched
+            usingFallbackData = false
+            cacheToDisk(fetched)
+        } catch AppError.notConfigured {
+            // Dev only: no Supabase configured → sample data, clearly labeled.
             allRestaurants = MockData.restaurants
+            usingFallbackData = true
+            errorMessage = "Showing sample data — live listings load once the app is connected."
+        } catch {
+            // Real fetch failure. Prefer the last good cache; fall back to sample
+            // data only if there's no cache — and NEVER silently: usingFallbackData
+            // drives an on-screen banner so a stale verdict is never mistaken for
+            // a freshly-verified one.
+            if let cached = loadFromDisk(), !cached.isEmpty {
+                allRestaurants = cached
+                errorMessage = "You're offline — showing your last saved list. Pull to refresh."
+            } else {
+                allRestaurants = MockData.restaurants
+                errorMessage = "Couldn't reach the server — showing sample data. Pull to retry."
+            }
+            usingFallbackData = true
         }
         isLoading = false
+    }
+
+    private func cacheToDisk(_ restaurants: [Restaurant]) {
+        guard let data = try? JSONEncoder().encode(restaurants) else { return }
+        try? data.write(to: cacheURL, options: .atomic)
+    }
+
+    private func loadFromDisk() -> [Restaurant]? {
+        guard let data = try? Data(contentsOf: cacheURL) else { return nil }
+        return try? JSONDecoder().decode([Restaurant].self, from: data)
     }
 
     func loadFavorites(userID: UUID) async {

@@ -5,6 +5,8 @@ struct ProfileView: View {
     @Environment(SubscriptionService.self) private var subscriptions
     @State private var showPaywall = false
     @State private var showSignOutConfirm = false
+    @State private var showDeleteConfirm = false
+    @State private var isDeleting = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -71,7 +73,7 @@ struct ProfileView: View {
                                 Text("Upgrade to Premium")
                                     .fontWeight(.semibold)
                                     .foregroundStyle(.primary)
-                                Text("Surprise Me, AI picks & more")
+                                Text("Find My Meal (AI) & support the app")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -92,16 +94,6 @@ struct ProfileView: View {
                     Label("Saved Restaurants", systemImage: "heart.fill")
                         .foregroundStyle(.red)
                 }
-
-                if subscriptions.isPremium {
-                    NavigationLink {
-                        Text("Trip Planner — coming soon")
-                            .foregroundStyle(.secondary)
-                    } label: {
-                        Label("Trip Planner", systemImage: "map.fill")
-                            .foregroundStyle(.green)
-                    }
-                }
             }
 
             // Error
@@ -119,6 +111,24 @@ struct ProfileView: View {
                     Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
                 }
             }
+
+            // Delete account (App Store 5.1.1(v) — server-side, not just sign-out)
+            Section {
+                Button(role: .destructive) {
+                    showDeleteConfirm = true
+                } label: {
+                    HStack {
+                        Label("Delete Account", systemImage: "trash")
+                        if isDeleting {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(isDeleting)
+            } footer: {
+                Text("Permanently deletes your account and saved restaurants. This can't be undone.")
+            }
         }
         .confirmationDialog(
             "Sign out of HalalFind?",
@@ -134,6 +144,26 @@ struct ProfileView: View {
                     }
                 }
             }
+        }
+        .confirmationDialog(
+            "Delete your account?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Account", role: .destructive) {
+                Task {
+                    isDeleting = true
+                    errorMessage = nil
+                    do {
+                        try await auth.deleteAccount()
+                    } catch {
+                        errorMessage = error.localizedDescription
+                    }
+                    isDeleting = false
+                }
+            }
+        } message: {
+            Text("This permanently deletes your account and all saved restaurants. This can't be undone.")
         }
     }
 

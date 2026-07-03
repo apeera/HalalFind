@@ -16,3 +16,6 @@ project_id = "halalfind"
 
 [functions.find-meal]
 verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
