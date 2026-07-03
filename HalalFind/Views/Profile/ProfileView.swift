@@ -37,12 +37,12 @@ struct ProfileView: View {
                 HStack(spacing: 16) {
                     ZStack {
                         Circle()
-                            .fill(.green.opacity(0.15))
+                            .fill(.hfHalal.opacity(0.15))
                             .frame(width: 56, height: 56)
                         Text(avatarInitial)
                             .font(.title2)
                             .fontWeight(.semibold)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(.hfHalal)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(auth.displayEmail ?? "Account")

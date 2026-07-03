@@ -165,13 +165,13 @@ struct RestaurantListView: View {
                 let partialCount = sorted.filter { $0.halalStatus == .partialHalal }.count
                 if fullyCount > 0 {
                     HStack(spacing: 4) {
-                        Circle().fill(.green).frame(width: 6, height: 6)
+                        Circle().fill(.hfHalal).frame(width: 6, height: 6)
                         Text("\(fullyCount)").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 if partialCount > 0 {
                     HStack(spacing: 4) {
-                        Circle().fill(.orange).frame(width: 6, height: 6)
+                        Circle().fill(.hfHidden).frame(width: 6, height: 6)
                         Text("\(partialCount)").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -197,13 +197,13 @@ struct RestaurantListView: View {
             if !isSearching {
                 Button("Clear Filters") { store.resetFilters() }
                     .buttonStyle(.bordered)
-                    .tint(.green)
+                    .tint(.hfHalal)
             }
             Button { showSubmit = true } label: {
                 Label("Submit a spot", systemImage: "plus.circle.fill")
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(.hfHalal)
         }
     }
 }
@@ -254,7 +254,7 @@ struct OfflineBanner: View {
         HStack(spacing: 10) {
             Image(systemName: "wifi.slash")
                 .font(.footnote)
-                .foregroundStyle(.orange)
+                .foregroundStyle(.hfHidden)
             Text(message)
                 .font(.caption)
                 .foregroundStyle(.primary)

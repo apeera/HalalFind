@@ -150,7 +150,7 @@ struct RestaurantDetailView: View {
     private var quickActions: some View {
         HStack(spacing: 12) {
             if let phone = restaurant.phone {
-                QuickActionButton(icon: "phone.fill", label: "Call", color: .green) {
+                QuickActionButton(icon: "phone.fill", label: "Call", color: .hfHalal) {
                     if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
                         UIApplication.shared.open(url)
                     }
@@ -199,13 +199,13 @@ struct RestaurantDetailView: View {
 
             if let phone = restaurant.phone {
                 Divider().padding(.leading, 44)
-                infoRow(icon: "phone.fill", color: .green) {
+                infoRow(icon: "phone.fill", color: .hfHalal) {
                     Button(phone) {
                         if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
                             UIApplication.shared.open(url)
                         }
                     }
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.hfHalal)
                     .font(.subheadline)
                 }
             }
@@ -260,7 +260,7 @@ struct RestaurantDetailView: View {
                     if index > 0 { Divider().padding(.leading, 16) }
                     HStack(spacing: 10) {
                         Circle()
-                            .fill(.green)
+                            .fill(.hfHalal)
                             .frame(width: 7, height: 7)
                         Text(dish)
                             .font(.subheadline)
@@ -286,12 +286,12 @@ struct RestaurantDetailView: View {
 
             FlowLayout(spacing: 8) {
                 if restaurant.alcoholServed {
-                    TagView(text: "Alcohol Served", color: .orange)
+                    TagView(text: "Alcohol Served", color: .hfHidden)
                 } else {
-                    TagView(text: "No Alcohol", color: .green)
+                    TagView(text: "No Alcohol", color: .hfHalal)
                 }
                 if restaurant.sharedKitchen {
-                    TagView(text: "Shared Kitchen", color: .orange)
+                    TagView(text: "Shared Kitchen", color: .hfHidden)
                 }
                 // Verification source / confidence now live in ProvenanceCard.
             }
@@ -335,11 +335,11 @@ struct RestaurantDetailView: View {
     @ViewBuilder
     private var statusNote: some View {
         if restaurant.halalStatus == .partialHalal {
-            StatusCallout(icon: "fork.knife", tint: .orange, text: partialHalalText)
+            StatusCallout(icon: "fork.knife", tint: .hfHidden, text: partialHalalText)
         } else if restaurant.halalStatus == .fullyHalal && restaurant.alcoholServed {
             StatusCallout(
                 icon: "info.circle.fill",
-                tint: .green,
+                tint: .hfHalal,
                 text: "All food here is halal. This spot also serves alcohol — shown "
                     + "separately, it doesn’t change the halal status."
             )

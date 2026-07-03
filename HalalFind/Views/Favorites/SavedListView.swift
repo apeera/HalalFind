@@ -50,7 +50,7 @@ struct SavedListView: View {
                     Label("Sign in to save", systemImage: "person.crop.circle")
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.green)
+                .tint(.hfHalal)
             }
         }
     }

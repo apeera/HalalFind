@@ -123,7 +123,7 @@ struct HalalCheckView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(.hfHalal)
             .padding(.horizontal, 48)
 
             Spacer()
@@ -155,8 +155,8 @@ struct HalalCheckView: View {
     private func resultRow(_ restaurant: Restaurant) -> some View {
         let statusColor: Color = {
             switch restaurant.halalStatus {
-            case .fullyHalal:   return .green
-            case .partialHalal: return .orange
+            case .fullyHalal:   return .hfHalal
+            case .partialHalal: return .hfHidden
             case .unverified:   return .gray
             }
         }()

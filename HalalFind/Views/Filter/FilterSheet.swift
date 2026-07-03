@@ -14,13 +14,13 @@ struct FilterSheet: View {
                     ForEach(SortOrder.allCases) { order in
                         HStack(spacing: 12) {
                             Image(systemName: order.icon)
-                                .foregroundStyle(.green)
+                                .foregroundStyle(.hfHalal)
                                 .frame(width: 20)
                             Text(order.rawValue)
                             Spacer()
                             if store.filters.sortOrder == order {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(.hfHalal)
                                     .fontWeight(.semibold)
                             }
                         }
@@ -37,7 +37,7 @@ struct FilterSheet: View {
                             Spacer()
                             if store.filters.halalStatuses.contains(status) {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(.hfHalal)
                                     .fontWeight(.semibold)
                             }
                         }
@@ -57,7 +57,7 @@ struct FilterSheet: View {
                 // Dietary
                 Section("Dietary") {
                     Toggle("Alcohol-free only", isOn: $store.filters.hideAlcohol)
-                        .tint(.green)
+                        .tint(.hfHalal)
                 }
 
                 // Cuisine

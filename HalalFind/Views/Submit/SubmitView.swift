@@ -87,7 +87,7 @@ struct SubmitView: View {
                     }
                 }
                 .disabled(submission.restaurantName.isEmpty || isSubmitting)
-                .tint(.green)
+                .tint(.hfHalal)
             }
         }
         .navigationTitle("Add a Restaurant")
@@ -104,7 +104,7 @@ struct SubmitView: View {
             Spacer()
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 72))
-                .foregroundStyle(.green)
+                .foregroundStyle(.hfHalal)
             Text("Thank you!")
                 .font(.title)
                 .fontWeight(.bold)
@@ -116,7 +116,7 @@ struct SubmitView: View {
             Spacer()
             Button("Done") { dismiss() }
                 .buttonStyle(.borderedProminent)
-                .tint(.green)
+                .tint(.hfHalal)
                 .padding(.bottom, 32)
         }
     }

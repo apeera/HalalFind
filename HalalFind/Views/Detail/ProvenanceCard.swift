@@ -31,7 +31,7 @@ struct ProvenanceCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     Image(systemName: method.icon)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.hfHalal)
                         .frame(width: 20)
                     Text(method.text)
                         .font(.subheadline)

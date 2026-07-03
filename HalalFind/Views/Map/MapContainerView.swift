@@ -216,7 +216,7 @@ struct HalalLegendView: View {
                         .padding(.top, 4)
 
                     LegendRow(
-                        color: .green,
+                        color: .hfHalal,
                         emoji: "✅",
                         title: "Fully Halal",
                         description: """
@@ -227,7 +227,7 @@ struct HalalLegendView: View {
                     )
 
                     LegendRow(
-                        color: .orange,
+                        color: .hfHidden,
                         emoji: "🟡",
                         title: "Hidden Halal",
                         description: """
@@ -250,7 +250,7 @@ struct HalalLegendView: View {
                     } label: {
                         Label("Know a halal spot? Submit it", systemImage: "plus.circle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(.hfHalal)
                     }
                 }
                 .padding(24)

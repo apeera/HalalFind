@@ -43,7 +43,7 @@ struct SurpriseMeView: View {
     private var sparkleIcon: some View {
         Image(systemName: "sparkles")
             .font(.system(size: 72))
-            .foregroundStyle(.orange)
+            .foregroundStyle(.hfHidden)
             .rotationEffect(.degrees(iconRotation))
             .animation(.spring(duration: 0.5), value: iconRotation)
     }
@@ -111,7 +111,7 @@ struct SurpriseMeView: View {
                     if restaurant.alcoholServed {
                         Label("Alcohol served", systemImage: "wineglass")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.hfHidden)
                     }
                 }
 
@@ -123,7 +123,7 @@ struct SurpriseMeView: View {
                 if !restaurant.halalDishes.isEmpty {
                     Text("Halal dishes: " + restaurant.halalDishes.prefix(3).joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.hfHalal)
                         .lineLimit(2)
                 }
             }
@@ -140,7 +140,7 @@ struct SurpriseMeView: View {
                 .frame(height: 52)
         }
         .buttonStyle(.borderedProminent)
-        .tint(.orange)
+        .tint(.hfHidden)
         .disabled(pool.isEmpty)
     }
 
@@ -168,8 +168,8 @@ struct SurpriseMeView: View {
 
     private func statusColor(_ restaurant: Restaurant) -> Color {
         switch restaurant.halalStatus {
-        case .fullyHalal:   .green
-        case .partialHalal: .orange
+        case .fullyHalal:   .hfHalal
+        case .partialHalal: .hfHidden
         case .unverified:   .gray
         }
     }

@@ -247,8 +247,8 @@ private struct AIPickCard: View {
 
     private var statusColor: Color {
         switch pick.restaurant.halalStatus {
-        case .fullyHalal:   .green
-        case .partialHalal: .orange
+        case .fullyHalal:   .hfHalal
+        case .partialHalal: .hfHidden
         case .unverified:   .gray
         }
     }

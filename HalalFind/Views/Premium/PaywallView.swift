@@ -13,7 +13,7 @@ struct PaywallView: View {
     // App Review purchases in sandbox and a "coming soon" screen is a rejection.
     private let features: [(icon: String, color: Color, title: String, detail: String)] = [
         ("wand.and.stars",       .purple, "Find My Meal (AI)",   "Describe your craving — get instant halal picks"),
-        ("heart.text.square.fill", .green, "Support the mission", "Fund independent halal verification across Chicago"),
+        ("heart.text.square.fill", .hfHalal, "Support the mission", "Fund independent halal verification across Chicago"),
     ]
 
     var body: some View {
@@ -47,7 +47,7 @@ struct PaywallView: View {
         VStack(spacing: 12) {
             Image(systemName: "fork.knife.circle.fill")
                 .font(.system(size: 64))
-                .foregroundStyle(.green)
+                .foregroundStyle(.hfHalal)
                 .padding(.top, 24)
 
             Text("HalalFind Premium")
@@ -131,7 +131,7 @@ struct PaywallView: View {
                 .frame(height: 52)
             }
             .buttonStyle(.borderedProminent)
-            .tint(.green)
+            .tint(.hfHalal)
             .disabled(selectedPackage == nil || isPurchasing || isRestoring)
 
             Button {
@@ -225,7 +225,7 @@ private struct PackageRow: View {
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.hfHalal)
                 }
             }
             .padding(14)

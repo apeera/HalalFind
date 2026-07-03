@@ -32,14 +32,14 @@ struct ContentView: View {
                         ToolbarItem(placement: .navigationBarLeading) {
                             Button { showSaved = true } label: {
                                 Image(systemName: "heart.fill")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(.hfHalal)
                             }
                             .accessibilityLabel("Saved restaurants")
                         }
                         ToolbarItem(placement: .navigationBarTrailing) {
                             Button { showHalalCheck = true } label: {
                                 Image(systemName: "magnifyingglass.circle.fill")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(.hfHalal)
                             }
                             .accessibilityLabel("Check if a place is halal")
                         }
@@ -61,7 +61,7 @@ struct ContentView: View {
                 .tabItem { Label("Profile", systemImage: "person.circle.fill") }
                 .tag(3)
         }
-        .tint(.green)
+        .tint(.hfHalal)
         .sheet(isPresented: $showFilter) {
             FilterSheet()
                 .presentationDetents([.medium, .large])
@@ -100,7 +100,7 @@ struct ContentView: View {
         ToolbarItem(placement: .navigationBarLeading) {
             Button { showSubmit = true } label: {
                 Image(systemName: "plus.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.hfHalal)
             }
             .accessibilityLabel("Add a restaurant")
         }
@@ -110,7 +110,7 @@ struct ContentView: View {
                     Image(systemName: "slider.horizontal.3")
                     if store.activeFilterCount > 0 {
                         Circle()
-                            .fill(.green)
+                            .fill(.hfHalal)
                             .frame(width: 8, height: 8)
                             .offset(x: 4, y: -4)
                     }

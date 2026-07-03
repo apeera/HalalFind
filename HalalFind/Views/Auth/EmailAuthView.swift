@@ -49,7 +49,7 @@ struct EmailAuthView: View {
                         }
                     }
                     .disabled(!isFormValid || isLoading)
-                    .tint(.green)
+                    .tint(.hfHalal)
                 }
             }
             .navigationTitle(isSignUp ? "Create Account" : "Sign In")

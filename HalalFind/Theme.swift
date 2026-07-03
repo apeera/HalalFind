@@ -1,15 +1,35 @@
 import SwiftUI
 
+// MARK: - Brand colors (asset catalog, light/dark tuned)
+// Evergreen reads "verified, trustworthy" (vs neon system green); saffron is
+// food-grounded attention (vs alarm orange); warm stone reads intentional (vs
+// disabled system gray). Dark variants are raised-luminance so wells/pins stay
+// vivid on dark surfaces. Defined once here — never hardcode hex in views.
+
+extension Color {
+    static let hfHalal = Color("HFHalal")
+    static let hfHidden = Color("HFHidden")
+    static let hfUnverified = Color("HFUnverified")
+}
+
+// Enables implicit-member use in ShapeStyle positions: .fill(.hfHalal),
+// .foregroundStyle(.hfHidden), .tint(.hfHalal) — same ergonomics as .hfHalal.
+extension ShapeStyle where Self == Color {
+    static var hfHalal: Color { .hfHalal }
+    static var hfHidden: Color { .hfHidden }
+    static var hfUnverified: Color { .hfUnverified }
+}
+
 // MARK: - Status color (single source of truth)
-// Derive the green/orange/gray status color from the model everywhere, instead of
-// re-declaring the same switch in each view (see Design System in CLAUDE.md).
+// Derive the status color from the model everywhere, instead of re-declaring
+// the same switch in each view (see Design System in CLAUDE.md).
 
 extension HalalStatus {
     var color: Color {
         switch self {
-        case .fullyHalal:   .green
-        case .partialHalal: .orange
-        case .unverified:   .gray
+        case .fullyHalal:   .hfHalal
+        case .partialHalal: .hfHidden
+        case .unverified:   .hfUnverified
         }
     }
 
@@ -43,8 +63,8 @@ enum Freshness {
     static func color(_ date: Date?) -> Color {
         guard let days = daysSince(date) else { return .gray }
         switch days {
-        case ..<14: return .green
-        case ..<60: return .orange
+        case ..<14: return .hfHalal
+        case ..<60: return .hfHidden
         default:    return .gray
         }
     }

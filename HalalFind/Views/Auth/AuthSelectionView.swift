@@ -10,7 +10,7 @@ struct AuthSelectionView: View {
         VStack(spacing: 20) {
             Image(systemName: "fork.knife.circle.fill")
                 .font(.system(size: 64))
-                .foregroundStyle(.green)
+                .foregroundStyle(.hfHalal)
 
             Text("HalalFind")
                 .font(.largeTitle)

@@ -16,7 +16,7 @@ struct OnboardingView: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .always))
         .indexViewStyle(.page(backgroundDisplayMode: .always))
-        .tint(.green)
+        .tint(.hfHalal)
         .overlay(alignment: .topTrailing) {
             if page < 2 {
                 Button("Skip") { isComplete = true }
@@ -36,7 +36,7 @@ private struct WelcomePage: View {
             Spacer()
             Image(systemName: "fork.knife.circle.fill")
                 .font(.system(size: 96))
-                .foregroundStyle(.green)
+                .foregroundStyle(.hfHalal)
             VStack(spacing: 12) {
                 Text("HalalFind")
                     .font(.largeTitle)
@@ -70,7 +70,7 @@ private struct HiddenHalalPage: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                .background(.hfHalal.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
 
                 VStack(spacing: 8) {
                     Text("🟡")
@@ -84,7 +84,7 @@ private struct HiddenHalalPage: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                .background(.hfHidden.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
             }
             .padding(.horizontal, 24)
 
@@ -113,7 +113,7 @@ private struct LocationPage: View {
             Spacer()
             Image(systemName: "location.circle.fill")
                 .font(.system(size: 96))
-                .foregroundStyle(.green)
+                .foregroundStyle(.hfHalal)
             VStack(spacing: 12) {
                 Text("Find Halal Nearby")
                     .font(.title2)
@@ -136,7 +136,7 @@ private struct LocationPage: View {
                         .frame(height: 52)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.green)
+                .tint(.hfHalal)
 
                 Button("Not Now") { isComplete = true }
                     .foregroundStyle(.secondary)

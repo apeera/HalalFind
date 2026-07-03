@@ -61,10 +61,10 @@ struct RestaurantRowView: View {
                         Text("·").foregroundStyle(.secondary).font(.caption)
                         Image(systemName: "wineglass")
                             .font(.caption2)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.hfHidden)
                         Text("Alcohol")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.hfHidden)
                     }
                 }
             }
