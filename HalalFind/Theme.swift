@@ -35,6 +35,32 @@ extension HalalStatus {
     }
 }
 
+// MARK: - Freshness (the verification-recency cue — the visible anti-Zabihah edge)
+
+/// How recently a listing was verified drives a color that cools with age.
+/// Freshness is the moat made visible: "we know before Google does."
+enum Freshness {
+    static func color(_ date: Date?) -> Color {
+        guard let days = daysSince(date) else { return .gray }
+        switch days {
+        case ..<14: return .green
+        case ..<60: return .orange
+        default:    return .gray
+        }
+    }
+
+    /// e.g. "Verified 12 days ago" / "Verified today". Nil when never verified.
+    static func label(_ date: Date?) -> String? {
+        guard let date else { return nil }
+        return "Verified \(date.formatted(.relative(presentation: .named)))"
+    }
+
+    static func daysSince(_ date: Date?) -> Int? {
+        guard let date else { return nil }
+        return Calendar.current.dateComponents([.day], from: date, to: Date()).day
+    }
+}
+
 // MARK: - Metrics (8pt grid — keep sizing consistent across views)
 
 enum HFMetrics {

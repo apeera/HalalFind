@@ -4,6 +4,7 @@ struct SavedListView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(AuthService.self) private var auth
     @Environment(LocationService.self) private var locationService
+    @State private var showAuthPrompt = false
 
     var body: some View {
         Group {
@@ -15,6 +16,9 @@ struct SavedListView: View {
         }
         .navigationTitle("Saved")
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showAuthPrompt) {
+            AuthPromptView()
+        }
     }
 
     private var list: some View {
@@ -35,7 +39,19 @@ struct SavedListView: View {
         ContentUnavailableView {
             Label("No Saved Restaurants", systemImage: "heart")
         } description: {
-            Text("Tap the heart on any restaurant to save it here.")
+            Text(auth.isSignedIn
+                 ? "Tap the heart on any restaurant to save it here."
+                 : "Sign in to save your favorite halal spots and sync them across devices.")
+        } actions: {
+            if !auth.isSignedIn {
+                Button {
+                    showAuthPrompt = true
+                } label: {
+                    Label("Sign in to save", systemImage: "person.crop.circle")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+            }
         }
     }
 }

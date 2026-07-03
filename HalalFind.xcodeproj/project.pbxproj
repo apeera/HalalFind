@@ -43,6 +43,7 @@
 		D7D9A4D5B7E2334989C6EA6D /* RouletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC17362D808EC423133E2612 /* RouletteView.swift */; };
 		E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CBD40796DBA10277E01E88 /* SubmitView.swift */; };
 		E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8481A7A47DBCB8AA2FE6C457 /* HalalFindApp.swift */; };
+		E7D59227B4C72C33752485C9 /* ProvenanceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E27B0AFB2FB9EBA73323FCB /* ProvenanceCard.swift */; };
 		EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */; };
 		F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F33A15BA13CBF2BE499757 /* Submission.swift */; };
 		F346A37ECBB9DC0C267B748F /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DE4D2337F2B7AEA7CEE6D6A /* AIService.swift */; };
@@ -52,6 +53,7 @@
 /* Begin PBXFileReference section */
 		0534F60FAA46795270BD0D0B /* FavoriteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteButton.swift; sourceTree = "<group>"; };
 		06A54382E2A06388C6FDF912 /* AuthPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPromptView.swift; sourceTree = "<group>"; };
+		0E27B0AFB2FB9EBA73323FCB /* ProvenanceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceCard.swift; sourceTree = "<group>"; };
 		18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		210F7797F821F7CCE0E95695 /* HalalFind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HalalFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		325A0F8CB7D0540F3A78903B /* HalalFind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalalFind.entitlements; sourceTree = "<group>"; };
@@ -206,6 +208,7 @@
 			isa = PBXGroup;
 			children = (
 				0534F60FAA46795270BD0D0B /* FavoriteButton.swift */,
+				0E27B0AFB2FB9EBA73323FCB /* ProvenanceCard.swift */,
 				A17F4285C79B908196D0951B /* RestaurantDetailView.swift */,
 			);
 			path = Detail;
@@ -385,6 +388,7 @@
 				48916F48E36B4C2FD1C7F75F /* OnboardingView.swift in Sources */,
 				36D6D2F267E88B33049A5295 /* PaywallView.swift in Sources */,
 				D4989BF33D0FE69AF0A3215C /* ProfileView.swift in Sources */,
+				E7D59227B4C72C33752485C9 /* ProvenanceCard.swift in Sources */,
 				109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */,
 				7205B50C91CBE6291909A62E /* RestaurantAnnotationView.swift in Sources */,
 				986A86196BD3EB0954CB9D00 /* RestaurantDetailView.swift in Sources */,

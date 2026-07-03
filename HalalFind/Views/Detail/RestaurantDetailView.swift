@@ -37,6 +37,10 @@ struct RestaurantDetailView: View {
                             .padding(.horizontal, 16)
                     }
 
+                    // How we verified this (provenance / freshness)
+                    ProvenanceCard(restaurant: restaurant)
+                        .padding(.horizontal, 16)
+
                     // Tags
                     tagsCard
                         .padding(.horizontal, 16)
@@ -219,21 +223,13 @@ struct RestaurantDetailView: View {
 
             if let price = restaurant.priceRange {
                 Divider().padding(.leading, 44)
-                infoRow(icon: "dollarsign.circle.fill", color: .purple) {
+                infoRow(icon: "dollarsign.circle.fill", color: .purple, isLast: true) {
                     Text(price.rawValue + " · " + priceLabel(price))
                         .font(.subheadline)
                         .foregroundStyle(.primary)
                 }
             }
-
-            if let date = restaurant.lastVerifiedDate {
-                Divider().padding(.leading, 44)
-                infoRow(icon: "checkmark.shield.fill", color: .green, isLast: true) {
-                    Text("Verified \(date.formatted(.relative(presentation: .named)))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            // Verification date now lives in ProvenanceCard ("How we verified this").
         }
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
@@ -261,8 +257,8 @@ struct RestaurantDetailView: View {
                 .padding(.top, 14)
 
             VStack(spacing: 0) {
-                ForEach(Array(restaurant.halalDishes.enumerated()), id: \.offset) { i, dish in
-                    if i > 0 { Divider().padding(.leading, 16) }
+                ForEach(Array(restaurant.halalDishes.enumerated()), id: \.offset) { index, dish in
+                    if index > 0 { Divider().padding(.leading, 16) }
                     HStack(spacing: 10) {
                         Circle()
                             .fill(.green)
@@ -298,12 +294,7 @@ struct RestaurantDetailView: View {
                 if restaurant.sharedKitchen {
                     TagView(text: "Shared Kitchen", color: .orange)
                 }
-                if let source = restaurant.verifiedBy, let label = source.userFacingLabel {
-                    TagView(text: label, color: .purple)
-                }
-                if restaurant.confidenceScore < 0.8 {
-                    TagView(text: "Community Reported", color: .gray)
-                }
+                // Verification source / confidence now live in ProvenanceCard.
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
