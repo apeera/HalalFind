@@ -423,7 +423,7 @@ enum Config {
 - [ ] **Restaurant Roulette** — "Surprise me" button that picks a random restaurant from the current filtered results and presents it full-screen with a spin animation. Free feature, good virality.
 - [ ] **Visit History** — heart → check-in flow. Store visits in `user_visits` Supabase table. Show in Profile tab. Premium feature.
 - [ ] **Swipe-to-favorite** on list rows — swipe right → heart fills, Supabase call fires in background.
-- [ ] **Map clustering** — pins overlap badly at city zoom; use `MKClusterAnnotation` to group nearby pins with a count badge.
+- [x] **Map clustering** — DONE 2026-07-03 via camera-aware grid-thinning (`MapClustering.swift` — SwiftUI Map has no native MKClusterAnnotation). Neutral count bubbles (never imply a status), tap-to-zoom, pins uncluster below ~0.012° span; selected pin never swallowed.
 - [ ] **Empty states** — add `ContentUnavailableView` for: empty search results, empty Saved list (already has basic one), no location permission on map.
 
 ### 🟢 Data Quality Improvements

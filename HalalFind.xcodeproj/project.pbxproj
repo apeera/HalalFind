@@ -33,6 +33,7 @@
 		88E42542B05641BB397BB3F2 /* FavoriteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0534F60FAA46795270BD0D0B /* FavoriteButton.swift */; };
 		8D37D2BF4C7F90174603EC97 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6247929F2CF7D64BF8E6C8D5 /* PrivacyInfo.xcprivacy */; };
 		986A86196BD3EB0954CB9D00 /* RestaurantDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17F4285C79B908196D0951B /* RestaurantDetailView.swift */; };
+		A5E0745ED68DA3B73C4B50E0 /* MapClustering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5799F03455F3D2A8A36536E3 /* MapClustering.swift */; };
 		ABA2B00258ECCF31B5894880 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */; };
 		AE37864FE38CF9A715F2CC0A /* RevenueCatKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F54DEA6F2EEDE045EFBDBC /* RevenueCatKeys.swift */; };
 		BA38EA7C6E9AA4A01127433E /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6EAEE6D35E9D44086FF657 /* AuthService.swift */; };
@@ -62,6 +63,7 @@
 		4937ECFA4067E409082B9E15 /* FindMyMealView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindMyMealView.swift; sourceTree = "<group>"; };
 		49465ADD2C74082C999F09E7 /* RestaurantListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantListView.swift; sourceTree = "<group>"; };
 		52C33A89193A0C66380B85F0 /* AuthSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSelectionView.swift; sourceTree = "<group>"; };
+		5799F03455F3D2A8A36536E3 /* MapClustering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapClustering.swift; sourceTree = "<group>"; };
 		5DE4D2337F2B7AEA7CEE6D6A /* AIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIService.swift; sourceTree = "<group>"; };
 		60F54DEA6F2EEDE045EFBDBC /* RevenueCatKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatKeys.swift; sourceTree = "<group>"; };
 		6247929F2CF7D64BF8E6C8D5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -276,6 +278,7 @@
 		E59CF0486761DFE58A97E120 /* Map */ = {
 			isa = PBXGroup;
 			children = (
+				5799F03455F3D2A8A36536E3 /* MapClustering.swift */,
 				C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */,
 				FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */,
 			);
@@ -381,6 +384,7 @@
 				45CE0B31158C965E67C03F46 /* HalalCheckView.swift in Sources */,
 				E463B55DBE9B54624E27CDD8 /* HalalFindApp.swift in Sources */,
 				1C07E5CFDC64AB530E886C3F /* LocationService.swift in Sources */,
+				A5E0745ED68DA3B73C4B50E0 /* MapClustering.swift in Sources */,
 				EBE727EB3FAD33B4A2E44372 /* MapContainerView.swift in Sources */,
 				4041382825C30E0CB8A48A43 /* MockData+Additional.swift in Sources */,
 				287158F6EDAAF1FCA692759D /* MockData+Core.swift in Sources */,

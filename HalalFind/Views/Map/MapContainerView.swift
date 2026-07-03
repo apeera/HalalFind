@@ -6,25 +6,46 @@ struct MapContainerView: View {
     @Environment(LocationService.self) private var locationService
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
+
+    private static let initialSpan = MKCoordinateSpan(latitudeDelta: 0.15, longitudeDelta: 0.15)
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 41.8781, longitude: -87.6298),
-            span: MKCoordinateSpan(latitudeDelta: 0.15, longitudeDelta: 0.15)
+            span: initialSpan
         )
     )
-    @State private var showZoomHint = false
+    /// Visible span, tracked so clustering matches the current zoom.
+    @State private var visibleSpan: MKCoordinateSpan = MapContainerView.initialSpan
+
+    private var clusters: [MapCluster] {
+        MapClustering.clusters(
+            for: store.filteredRestaurants,
+            span: visibleSpan,
+            pinned: selectedRestaurant
+        )
+    }
 
     var body: some View {
         Map(position: $cameraPosition, selection: $selectedRestaurant) {
-            ForEach(store.filteredRestaurants) { restaurant in
-                Annotation(restaurant.name, coordinate: restaurant.coordinate, anchor: .bottom) {
-                    let isSelected = selectedRestaurant?.id == restaurant.id
-                    RestaurantAnnotationView(restaurant: restaurant, isSelected: isSelected)
-                        .onTapGesture { selectedRestaurant = restaurant }
+            ForEach(clusters) { cluster in
+                if let restaurant = cluster.single {
+                    Annotation(restaurant.name, coordinate: cluster.coordinate, anchor: .bottom) {
+                        let isSelected = selectedRestaurant?.id == restaurant.id
+                        RestaurantAnnotationView(restaurant: restaurant, isSelected: isSelected)
+                            .onTapGesture { selectedRestaurant = restaurant }
+                    }
+                    .tag(restaurant)
+                } else {
+                    Annotation("", coordinate: cluster.coordinate) {
+                        ClusterBubbleView(count: cluster.count)
+                            .onTapGesture { zoomIn(on: cluster) }
+                    }
                 }
-                .tag(restaurant)
             }
             UserAnnotation()
+        }
+        .onMapCameraChange(frequency: .onEnd) { context in
+            visibleSpan = context.region.span
         }
         // Hide Apple's own restaurant POI pins so they don't compete with our
         // verified green/orange status pins at city zoom.
@@ -69,13 +90,6 @@ struct MapContainerView: View {
             .padding(.trailing, 12)
             .padding(.top, 60)
         }
-        .overlay(alignment: .top) {
-            if showZoomHint {
-                ZoomHintBanner()
-                    .padding(.top, 16)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
         .overlay(alignment: .bottomLeading) {
             // Always-visible color key so first-time users understand the pins
             // immediately. Tap to open the full explainer. Hidden while a card is up.
@@ -101,19 +115,16 @@ struct MapContainerView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .onAppear {
-            showZoomHintIfNeeded(count: store.filteredRestaurants.count)
-        }
-        .onChange(of: store.filteredRestaurants.count) { _, count in
-            showZoomHintIfNeeded(count: count)
-        }
     }
 
-    private func showZoomHintIfNeeded(count: Int) {
-        guard count >= 20 else { return }
-        withAnimation(.easeInOut(duration: 0.3)) { showZoomHint = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            withAnimation(.easeInOut(duration: 0.3)) { showZoomHint = false }
+    /// Tap a cluster bubble → zoom toward it until its members separate.
+    private func zoomIn(on cluster: MapCluster) {
+        let newSpan = MKCoordinateSpan(
+            latitudeDelta: max(visibleSpan.latitudeDelta / 3.2, MapClustering.minClusterSpan * 0.8),
+            longitudeDelta: max(visibleSpan.longitudeDelta / 3.2, MapClustering.minClusterSpan * 0.8)
+        )
+        withAnimation(.hfSpring) {
+            cameraPosition = .region(MKCoordinateRegion(center: cluster.coordinate, span: newSpan))
         }
     }
 }
@@ -187,21 +198,6 @@ private struct LocationDeniedBanner: View {
                 .fill(Color(.separator).opacity(0.4))
                 .frame(height: 0.5)
         }
-    }
-}
-
-// MARK: - Zoom Hint Banner
-
-private struct ZoomHintBanner: View {
-    var body: some View {
-        Label("Zoom in to see all pins", systemImage: "minus.magnifyingglass")
-            .font(.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(.regularMaterial, in: Capsule())
-            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
     }
 }
 
