@@ -105,17 +105,17 @@ struct RestaurantListView: View {
                 }
 
                 // Fully Halal toggle (combinable with Hidden Halal)
-                QuickFilterChip(label: "✅ Fully Halal", isActive: isStatusActive(.fullyHalal)) {
+                QuickFilterChip(label: "Fully Halal", isActive: isStatusActive(.fullyHalal)) {
                     toggleStatus(.fullyHalal)
                 }
 
                 // Hidden Halal toggle (same semantics as Fully — consistent)
-                QuickFilterChip(label: "🟡 Hidden Halal", isActive: isStatusActive(.partialHalal)) {
+                QuickFilterChip(label: "Hidden Halal", isActive: isStatusActive(.partialHalal)) {
                     toggleStatus(.partialHalal)
                 }
 
                 // No Alcohol toggle — independent, combinable with status filters
-                QuickFilterChip(label: "🚫 No Alcohol", isActive: store.filters.hideAlcohol) {
+                QuickFilterChip(label: "No Alcohol", isActive: store.filters.hideAlcohol) {
                     store.filters.hideAlcohol.toggle()
                 }
             }

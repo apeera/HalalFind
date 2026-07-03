@@ -59,8 +59,7 @@ private struct HiddenHalalPage: View {
             Spacer()
             HStack(spacing: 20) {
                 VStack(spacing: 8) {
-                    Text("✅")
-                        .font(.system(size: 48))
+                    StatusSeal(status: .fullyHalal, size: 48)
                     Text("Fully Halal")
                         .font(.headline)
                     Text("Certified halal\nrestaurants")
@@ -73,8 +72,7 @@ private struct HiddenHalalPage: View {
                 .background(.hfHalal.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
 
                 VStack(spacing: 8) {
-                    Text("🟡")
-                        .font(.system(size: 48))
+                    StatusSeal(status: .partialHalal, size: 48)
                     Text("Hidden Halal")
                         .font(.headline)
                     Text("Halal dishes at\nnon-halal spots")

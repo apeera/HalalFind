@@ -167,8 +167,7 @@ struct HalalCheckView: View {
                 RoundedRectangle(cornerRadius: 10)
                     .fill(statusColor.opacity(0.12))
                     .frame(width: 44, height: 44)
-                Text(restaurant.halalStatus.emoji)
-                    .font(.title3)
+                StatusSeal(status: restaurant.halalStatus, size: 28)
             }
 
             VStack(alignment: .leading, spacing: 4) {

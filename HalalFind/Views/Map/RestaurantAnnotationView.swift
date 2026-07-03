@@ -58,8 +58,7 @@ struct RestaurantCardView: View {
                     RoundedRectangle(cornerRadius: HFMetrics.wellRadius)
                         .fill(statusColor.opacity(0.13))
                         .frame(width: HFMetrics.avatarWell, height: HFMetrics.avatarWell)
-                    Text(restaurant.halalStatus.emoji)
-                        .font(.title2)
+                    StatusSeal(status: restaurant.halalStatus, size: 30)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {

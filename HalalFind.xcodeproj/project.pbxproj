@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0FBC742B341DFE8534EEA7D2 /* StatusSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39F43A344E6F05FEFFB98358 /* StatusSeal.swift */; };
 		109F9611BEE9312D6A9DA0DA /* Restaurant.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC7F603645B94589B5BAC10 /* Restaurant.swift */; };
 		13C46DBC246B0404B6D5D3C4 /* settings.local.json in Resources */ = {isa = PBXBuildFile; fileRef = E3B76075655F2646436A9ECE /* settings.local.json */; };
 		16106A1230674949D99908B4 /* MockData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDCDCBDDAA65C608C3866658 /* MockData.swift */; };
@@ -60,6 +61,7 @@
 		325A0F8CB7D0540F3A78903B /* HalalFind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalalFind.entitlements; sourceTree = "<group>"; };
 		35CBD40796DBA10277E01E88 /* SubmitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmitView.swift; sourceTree = "<group>"; };
 		38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantStore.swift; sourceTree = "<group>"; };
+		39F43A344E6F05FEFFB98358 /* StatusSeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusSeal.swift; sourceTree = "<group>"; };
 		4937ECFA4067E409082B9E15 /* FindMyMealView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindMyMealView.swift; sourceTree = "<group>"; };
 		49465ADD2C74082C999F09E7 /* RestaurantListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestaurantListView.swift; sourceTree = "<group>"; };
 		52C33A89193A0C66380B85F0 /* AuthSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSelectionView.swift; sourceTree = "<group>"; };
@@ -175,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */,
+				39F43A344E6F05FEFFB98358 /* StatusSeal.swift */,
 				24030850C1C973409B3C5FFA /* AI */,
 				028EA22646514FF77DCCD963 /* Auth */,
 				88B04EDCCAF52399E43AC878 /* Detail */,
@@ -402,6 +405,7 @@
 				AE37864FE38CF9A715F2CC0A /* RevenueCatKeys.swift in Sources */,
 				D7D9A4D5B7E2334989C6EA6D /* RouletteView.swift in Sources */,
 				3E58821298F06F2B100637FE /* SavedListView.swift in Sources */,
+				0FBC742B341DFE8534EEA7D2 /* StatusSeal.swift in Sources */,
 				F29A625CEDF3F3DEFB87AABE /* Submission.swift in Sources */,
 				E191DE25A49C4754DD586A6C /* SubmitView.swift in Sources */,
 				CDA68446FD609C3CE7ADF8DC /* SubscriptionService.swift in Sources */,

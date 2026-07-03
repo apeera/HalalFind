@@ -216,8 +216,7 @@ struct HalalLegendView: View {
                         .padding(.top, 4)
 
                     LegendRow(
-                        color: .hfHalal,
-                        emoji: "✅",
+                        status: .fullyHalal,
                         title: "Fully Halal",
                         description: """
                             The entire menu uses halal-certified or zabiha meat. \
@@ -227,8 +226,7 @@ struct HalalLegendView: View {
                     )
 
                     LegendRow(
-                        color: .hfHidden,
-                        emoji: "🟡",
+                        status: .partialHalal,
                         title: "Hidden Halal",
                         description: """
                             A non-halal restaurant with specific halal dishes or halal-sourced cuts. \
@@ -237,8 +235,7 @@ struct HalalLegendView: View {
                     )
 
                     LegendRow(
-                        color: .gray,
-                        emoji: "⚪️",
+                        status: .unverified,
                         title: "Unverified",
                         description: "Community-reported as potentially halal but not yet confirmed. Call ahead."
                     )
@@ -270,8 +267,7 @@ struct HalalLegendView: View {
 }
 
 private struct LegendRow: View {
-    let color: Color
-    let emoji: String
+    let status: HalalStatus
     let title: String
     let description: String
 
@@ -279,15 +275,14 @@ private struct LegendRow: View {
         HStack(alignment: .top, spacing: 14) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(color.opacity(0.12))
+                    .fill(status.color.opacity(0.12))
                     .frame(width: 44, height: 44)
-                Text(emoji)
-                    .font(.title3)
+                StatusSeal(status: status, size: 28)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(color)
+                    .foregroundStyle(status.color)
                 Text(description)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

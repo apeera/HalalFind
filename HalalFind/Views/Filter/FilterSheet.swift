@@ -32,8 +32,9 @@ struct FilterSheet: View {
                 // Halal Status
                 Section("Halal Status") {
                     ForEach(HalalStatus.allCases, id: \.self) { status in
-                        HStack {
-                            Text(status.emoji + "  " + status.displayName)
+                        HStack(spacing: 10) {
+                            StatusSeal(status: status, size: 22)
+                            Text(status.displayName)
                             Spacer()
                             if store.filters.halalStatuses.contains(status) {
                                 Image(systemName: "checkmark")

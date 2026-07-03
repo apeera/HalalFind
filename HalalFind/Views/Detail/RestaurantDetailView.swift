@@ -122,8 +122,7 @@ struct RestaurantDetailView: View {
                     }
                 }
                 Spacer()
-                Text(restaurant.halalStatus.emoji)
-                    .font(.system(size: HFMetrics.statusEmoji))
+                StatusSeal(status: restaurant.halalStatus, size: HFMetrics.statusEmoji)
             }
 
             statusNote
