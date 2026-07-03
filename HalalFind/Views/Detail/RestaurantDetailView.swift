@@ -6,6 +6,8 @@ struct RestaurantDetailView: View {
     @Environment(RestaurantStore.self) private var store
     @State private var showReportSheet = false
     @State private var reportReason = ""
+    /// Branded verdict card for the share sheet, rendered once on appear.
+    @State private var shareCard: Image?
 
     private var statusColor: Color { restaurant.halalStatus.color }
 
@@ -66,13 +68,37 @@ struct RestaurantDetailView: View {
                 FavoriteButton(restaurant: restaurant)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
-                ShareLink(item: shareText) {
-                    Image(systemName: "square.and.arrow.up")
-                }
+                shareLink { Image(systemName: "square.and.arrow.up") }
             }
         }
         .sheet(isPresented: $showReportSheet) {
             reportSheet
+        }
+        .task {
+            if shareCard == nil {
+                shareCard = ShareCardView.rendered(for: restaurant)
+            }
+        }
+    }
+
+    // MARK: - Share
+
+    /// One ShareLink used by both the toolbar and the quick-action row. When the
+    /// branded card image is ready it ships the image (with the text as the
+    /// message); until then it falls back to a plain-text share so the button is
+    /// never dead.
+    @ViewBuilder
+    private func shareLink<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+        if let shareCard {
+            ShareLink(
+                item: shareCard,
+                subject: Text(restaurant.name),
+                message: Text(shareText),
+                preview: SharePreview(restaurant.name, image: shareCard),
+                label: label
+            )
+        } else {
+            ShareLink(item: shareText, label: label)
         }
     }
 
@@ -163,8 +189,9 @@ struct RestaurantDetailView: View {
                     UIApplication.shared.open(url)
                 }
             }
-            // Real ShareLink styled like the other quick actions — never a dead button.
-            ShareLink(item: shareText) {
+            // Real ShareLink styled like the other quick actions — never a dead
+            // button. Ships the branded verdict card once it's rendered.
+            shareLink {
                 VStack(spacing: 6) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12)
