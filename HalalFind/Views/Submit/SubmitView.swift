@@ -1,13 +1,17 @@
 import SwiftUI
+import PhotosUI
 
 struct SubmitView: View {
     @Environment(RestaurantStore.self) private var store
+    @Environment(AuthService.self) private var auth
     @Environment(\.dismiss) private var dismiss
 
     @State private var submission = Submission()
     @State private var isSubmitting = false
     @State private var didSubmit = false
     @State private var errorMessage: String?
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var screenshotData: Data?
 
     var body: some View {
         NavigationStack {
@@ -65,6 +69,8 @@ struct SubmitView: View {
                     .lineLimit(3...6)
             }
 
+            evidenceSection
+
             if let error = errorMessage {
                 Section {
                     Text(error)
@@ -121,10 +127,77 @@ struct SubmitView: View {
         }
     }
 
+    // MARK: - Evidence (link + screenshot — leads for the review queue)
+
+    private var evidenceSection: some View {
+        Section {
+            TextField("Link to a video, website, or Google Maps", text: $submission.evidenceURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+
+            if auth.currentUserID != nil {
+                PhotosPicker(selection: $pickedItem, matching: .images) {
+                    Label(screenshotData == nil ? "Attach a screenshot" : "Screenshot attached ✓",
+                          systemImage: screenshotData == nil ? "photo.badge.plus" : "photo.badge.checkmark")
+                        .foregroundStyle(.hfHalal)
+                }
+                if screenshotData != nil {
+                    Button("Remove screenshot", role: .destructive) {
+                        screenshotData = nil
+                        pickedItem = nil
+                    }
+                    .font(.caption)
+                }
+            } else {
+                Label("Sign in to attach a screenshot", systemImage: "photo.badge.plus")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Evidence (optional)")
+        } footer: {
+            Text("Seen it on TikTok or their menu? A link or screenshot helps us verify faster. We confirm every tip before it's published.")
+        }
+        .onChange(of: pickedItem) { _, item in
+            guard let item else { return }
+            Task { await loadScreenshot(item) }
+        }
+    }
+
+    /// Re-encode the picked image to JPEG (strips EXIF/location metadata) and
+    /// downscale — the private bucket caps files at 2 MB.
+    private func loadScreenshot(_ item: PhotosPickerItem) async {
+        guard let raw = try? await item.loadTransferable(type: Data.self),
+              let image = UIImage(data: raw) else { return }
+        let maxSide: CGFloat = 1280
+        let scale = min(1, maxSide / max(image.size.width, image.size.height))
+        let target = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: target)
+        let resized = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: target)) }
+        screenshotData = resized.jpegData(compressionQuality: 0.7)
+    }
+
+    /// Non-empty evidence links must be plain http(s) — mirrors the DB CHECK.
+    private var evidenceURLIsValid: Bool {
+        let trimmed = submission.evidenceURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return true }
+        guard trimmed.count <= 500, let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased() else { return false }
+        return scheme == "http" || scheme == "https"
+    }
+
     private func submit() async {
+        guard evidenceURLIsValid else {
+            errorMessage = "The evidence link must be a regular web address (https://…)."
+            return
+        }
         isSubmitting = true
         errorMessage = nil
         do {
+            if let data = screenshotData, auth.currentUserID != nil {
+                submission.screenshotPath = try await store.uploadEvidence(data)
+            }
             try await store.submit(submission)
             didSubmit = true
         } catch {

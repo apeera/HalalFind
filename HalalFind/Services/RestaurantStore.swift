@@ -152,6 +152,10 @@ final class RestaurantStore {
         try await supabaseService.submitHiddenHalal(submission)
     }
 
+    func uploadEvidence(_ jpegData: Data) async throws -> String {
+        try await supabaseService.uploadSubmissionEvidence(jpegData)
+    }
+
     func report(restaurant: Restaurant, reason: String) async throws {
         try await supabaseService.reportRestaurant(id: restaurant.id, reason: reason)
     }

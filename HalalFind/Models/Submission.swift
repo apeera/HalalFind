@@ -8,6 +8,11 @@ struct Submission: Codable {
     var cuisineType: String?
     var halalDishes: String
     var notes: String
+    /// Optional evidence: a link (video/website/Maps) and/or an uploaded
+    /// screenshot. Evidence is a LEAD for the review queue — a user saying
+    /// "it's halal" is never a fact; the verifier + human review still gate.
+    var evidenceURL: String
+    var screenshotPath: String?
 
     enum CodingKeys: String, CodingKey {
         case restaurantName = "restaurant_name"
@@ -17,6 +22,8 @@ struct Submission: Codable {
         case cuisineType = "cuisine_type"
         case halalDishes = "halal_dishes"
         case notes
+        case evidenceURL = "evidence_url"
+        case screenshotPath = "screenshot_path"
     }
 
     init() {
@@ -27,6 +34,24 @@ struct Submission: Codable {
 
         halalDishes = ""
         notes = ""
+        evidenceURL = ""
+        screenshotPath = nil
+    }
+
+    // The DB CHECK requires evidence_url to be NULL or a real http(s) URL —
+    // encode empty as NULL instead of "".
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(restaurantName, forKey: .restaurantName)
+        try container.encode(restaurantAddress, forKey: .restaurantAddress)
+        try container.encode(restaurantPhone, forKey: .restaurantPhone)
+        try container.encode(halalStatus, forKey: .halalStatus)
+        try container.encodeIfPresent(cuisineType, forKey: .cuisineType)
+        try container.encode(halalDishes, forKey: .halalDishes)
+        try container.encode(notes, forKey: .notes)
+        let trimmed = evidenceURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        try container.encodeIfPresent(trimmed.isEmpty ? nil : trimmed, forKey: .evidenceURL)
+        try container.encodeIfPresent(screenshotPath, forKey: .screenshotPath)
     }
 }
 

@@ -41,6 +41,22 @@ final class SupabaseService {
         try await client.from("submissions").insert(submission).execute()
     }
 
+    /// Upload a submission screenshot to the PRIVATE evidence bucket.
+    /// Requires a signed-in user — the storage policy only allows writes under
+    /// the caller's own `uid/` prefix, and nobody but the review pipeline
+    /// (service role) can read the bucket. Returns the stored path.
+    func uploadSubmissionEvidence(_ jpegData: Data) async throws -> String {
+        guard let client else { throw AppError.notConfigured }
+        guard let userID = client.auth.currentSession?.user.id else {
+            throw AppError.notConfigured
+        }
+        let path = "\(userID.uuidString.lowercased())/\(UUID().uuidString).jpg"
+        try await client.storage
+            .from("submission-evidence")
+            .upload(path, data: jpegData, options: FileOptions(contentType: "image/jpeg"))
+        return path
+    }
+
     func reportRestaurant(id: UUID, reason: String) async throws {
         guard let client else { throw AppError.notConfigured }
         try await client
