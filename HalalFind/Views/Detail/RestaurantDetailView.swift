@@ -8,6 +8,8 @@ struct RestaurantDetailView: View {
     @State private var reportReason = ""
     /// Branded verdict card for the share sheet, rendered once on appear.
     @State private var shareCard: Image?
+    /// Drives the verdict-stamp moment: the seal presses in on appear.
+    @State private var sealStamped = false
 
     private var statusColor: Color { restaurant.halalStatus.color }
 
@@ -148,7 +150,17 @@ struct RestaurantDetailView: View {
                     }
                 }
                 Spacer()
+                // The signature moment: the verdict seal stamps in — scale
+                // settles from oversized with a soft haptic tap. One beat,
+                // only on the seal, never on destructive/red surfaces.
                 StatusSeal(status: restaurant.halalStatus, size: HFMetrics.statusEmoji)
+                    .scaleEffect(sealStamped ? 1.0 : 1.45)
+                    .opacity(sealStamped ? 1 : 0)
+                    .sensoryFeedback(.impact(weight: .medium), trigger: sealStamped)
+                    .onAppear {
+                        guard !sealStamped else { return }
+                        withAnimation(.hfSpringPop.delay(0.15)) { sealStamped = true }
+                    }
             }
 
             statusNote
@@ -259,7 +271,10 @@ struct RestaurantDetailView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func infoRow<C: View>(icon: String, color: Color, isFirst: Bool = false, isLast: Bool = false, @ViewBuilder content: () -> C) -> some View {
+    private func infoRow<C: View>(
+        icon: String, color: Color, isFirst: Bool = false, isLast: Bool = false,
+        @ViewBuilder content: () -> C
+    ) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: icon)
                 .foregroundStyle(color)

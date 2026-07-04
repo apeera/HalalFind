@@ -28,7 +28,7 @@ zabiha,muslim,halal food,restaurant,near me,finder,chicago,ramadan,iftar,steak,w
 - Revisit quarterly with App Store Connect search-term data.
 
 ## Promotional Text  (max 170 chars — updatable anytime without review)
-**Now 450+ verified halal spots across Chicago — including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.**  — 168 chars
+**430+ verified halal spots across Chicago — including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.**  — 164 chars
 
 ---
 
@@ -36,20 +36,21 @@ zabiha,muslim,halal food,restaurant,near me,finder,chicago,ramadan,iftar,steak,w
 
 **Find halal food nobody else lists.**
 
-HalalFind is the halal restaurant map built for Chicago Muslims — and it goes further than any other app. We surface **hidden halal**: the steakhouse serving halal-sourced wagyu, the burger joint using zabiha beef, the spots that *are* halal but never advertise it. Every listing is verified before it goes live.
+HalalFind is the halal restaurant map built for Chicago Muslims — and it goes further than any other app. We surface **hidden halal**: the downtown steakhouse with halal-sourced cuts, the burger joint using zabiha beef, the spots that *are* halal but never advertise it. Every listing is verified before it goes live.
 
 **WHY HALALFIND IS DIFFERENT**
 Other apps only show places that self-identify as halal. We trace the actual food — menus, suppliers, and sources — to find halal options that would otherwise stay invisible. If a place isn't confirmed halal, it doesn't go on the map.
 
 **WHAT YOU GET**
-• 450+ verified halal restaurants across Chicago & suburbs
+• 430+ verified halal restaurants across Chicago & suburbs
 • Clear status on every spot:
    ✅ Fully Halal — all the food is halal
-   🟡 Hidden Halal — only some dishes (e.g. the halal wagyu at a steakhouse)
+   🟡 Hidden Halal — only some dishes (e.g. the halal-sourced steak cuts at a downtown steakhouse)
 • Alcohol shown separately — because halal is about the food, not whether a place has a bar
 • Live map + list view, sorted by nearest
 • Filters: fully vs. partial halal, no alcohol, cuisine
 • Tap any spot for the exact halal dishes, address, call, and directions
+• Surprise Me — one tap picks a random verified spot when you can't decide
 • Save your favorites and sync them across devices
 
 **BUILT RIGHT**
@@ -58,7 +59,7 @@ Other apps only show places that self-identify as halal. We trace the actual foo
 • Verified, not guessed — a wrong halal label is worse than none, so unconfirmed spots never publish.
 
 **PREMIUM**
-Upgrade for "Find My Meal" — describe what you're craving and get instant halal picks — plus Surprise Me for when you can't decide.
+Upgrade for "Find My Meal" — describe what you're craving ("spicy chicken under $20") and get instant AI-picked halal spots near you.
 
 Made by a Chicago Muslim who got tired of guessing. Eat with confidence.
 
@@ -67,7 +68,7 @@ Made by a Chicago Muslim who got tired of guessing. Eat with confidence.
 ---
 
 ## What's New  (version notes — for 1.0)
-Welcome to HalalFind! 450+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
+Welcome to HalalFind! 430+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
 
 ---
 
@@ -79,10 +80,14 @@ Welcome to HalalFind! 450+ verified halal restaurants across Chicago, including 
 - **Price:** Free (with Premium subscription IAP)
 
 ## Screenshots plan (6.9" iPhone — required, 1320×2868)
-Capture on iPhone 17 Pro Max simulator (or upscale the 17 Pro 1206×2622 set — Apple validates dimensions, not source). 5–6 frames, each with a one-line caption overlay:
-1. **Map full of green/orange pins** — "Every halal spot in Chicago, verified."
-2. **A hidden-halal detail (e.g. Ocean Prime)** showing the specific halal cut — "Hidden halal no other app lists."
+Capture on iPhone 17 Pro Max simulator (or upscale the 17 Pro 1206×2622 set — Apple validates dimensions, not source). Launch args: `-onboardingComplete YES -initialTab N` (0 map / 1 list / 2 saved). 5–6 frames, each with a one-line caption overlay:
+1. **Map home** — pinned "Is this place halal?" bar + clustered pins — "Every halal spot in Chicago, verified."
+2. **A hidden-halal detail (e.g. RPM Steak)** showing the named halal cuts — "Hidden halal no other app lists."
 3. **List view with filter chips** — "Filter by fully halal, no alcohol, cuisine."
-4. **Restaurant detail** (status, dishes, call/directions) — "Know exactly what's halal before you go."
+4. **Restaurant detail** (seal, dishes, "How we verified this") — "Know exactly what's halal before you go."
 5. **Find My Meal (AI)** — "Tell us your craving. Get halal picks."
-6. **Saved/favorites** — "Save your spots. Sync everywhere."
+6. **Share card / Saved tab** — "Save your spots. Share the finds."
+
+NOTE (2026-07-04): raw 6.9" map/list frames captured post-IA-reset are in the
+session scratchpad; detail + Find My Meal frames need a manual tap in the sim
+(no tap automation in this env) — 5 minutes in Simulator.app before submission.
