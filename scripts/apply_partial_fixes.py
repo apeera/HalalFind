@@ -114,15 +114,15 @@ def main():
 
     for rid, (dishes, note) in ENRICH.items():
         row = fetch(rid)
-        if not row:
-            continue
+        if not row or "Partial-label audit" in (row["notes"] or ""):
+            continue  # already enriched on a prior run
         patch(rid, {"halal_dishes": dishes,
                     "last_verified_date": TODAY,
                     "notes": note_for(row["notes"], f"{STAMP}: {note}")},
               f"DISH  {row['name']:<32} named halal dishes")
 
     row = fetch(CAFE_ISTANBUL)
-    if row:
+    if row and "Partial-label audit" not in (row["notes"] or ""):
         call_row(row["name"], row["address"], "contradictory: staff say all meat halal, pork item also found")
         patch(CAFE_ISTANBUL,
               {"notes": note_for(row["notes"], f"{STAMP}: contradictory evidence — on call sheet to confirm dishes")},
