@@ -21,6 +21,11 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
     var notes: String?
     var reportCount: Int
     var lastVerifiedDate: Date?
+    // Places backfill (2026-07): hours + one re-hosted hero photo. Photos are
+    // credibility/polish only — they never carry or imply halal status.
+    var hours: OpeningHours? = nil
+    var photoURL: String? = nil
+    var photoAttribution: String? = nil
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
@@ -30,7 +35,7 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, address, phone, latitude, longitude, website, notes
+        case id, name, address, phone, latitude, longitude, website, notes, hours
         case halalStatus = "halal_status"
         case certificationType = "certification_type"
         case alcoholServed = "alcohol_served"
@@ -42,6 +47,56 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
         case confidenceScore = "confidence_score"
         case reportCount = "report_count"
         case lastVerifiedDate = "last_verified_date"
+        case photoURL = "photo_url"
+        case photoAttribution = "photo_attribution"
+    }
+}
+
+// MARK: - Opening hours (Google Places v1 `regularOpeningHours` shape, stored as JSONB)
+
+struct OpeningHours: Codable, Equatable, Hashable {
+    struct Period: Codable, Equatable, Hashable {
+        struct Point: Codable, Equatable, Hashable {
+            var day: Int      // 0 = Sunday … 6 = Saturday
+            var hour: Int
+            var minute: Int
+        }
+        var open: Point
+        var close: Point?     // nil = open 24/7 in this period
+    }
+
+    var periods: [Period]
+    var weekdayDescriptions: [String]
+
+    /// Open right now? Computed live (a stored boolean would rot). Handles
+    /// overnight spans (e.g. Fri 18:00 → Sat 02:00) by mapping every period
+    /// onto absolute minutes within the week.
+    func isOpen(at date: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard !periods.isEmpty else { return false }
+        let comp = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        guard let weekday = comp.weekday, let hour = comp.hour, let minute = comp.minute else {
+            return false
+        }
+        let week = 7 * 24 * 60
+        let now = ((weekday - 1) * 24 * 60) + hour * 60 + minute  // weekday is 1-based (Sun=1)
+        for period in periods {
+            guard let close = period.close else { return true }   // 24/7
+            let start = period.open.day * 24 * 60 + period.open.hour * 60 + period.open.minute
+            var end = close.day * 24 * 60 + close.hour * 60 + close.minute
+            if end <= start { end += week }                        // wraps past Saturday night
+            for offset in [0, week] where (start..<end).contains(now + offset) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Today's line from `weekdayDescriptions` (Google orders them Mon…Sun).
+    func todayDescription(for date: Date = Date(), calendar: Calendar = .current) -> String? {
+        guard weekdayDescriptions.count == 7,
+              let weekday = calendar.dateComponents([.weekday], from: date).weekday else { return nil }
+        let mondayFirst = (weekday + 5) % 7   // Sun(1)→6, Mon(2)→0 … Sat(7)→5
+        return weekdayDescriptions[mondayFirst]
     }
 }
 

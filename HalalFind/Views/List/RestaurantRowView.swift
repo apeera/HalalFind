@@ -12,14 +12,27 @@ struct RestaurantRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            // Letter avatar with status color
+            // Photo thumbnail when we have one; letter avatar otherwise. The
+            // photo is polish — status still reads from the dot + label below.
             ZStack {
                 RoundedRectangle(cornerRadius: HFMetrics.wellRadius)
                     .fill(statusColor.opacity(0.15))
                     .frame(width: HFMetrics.avatarWell, height: HFMetrics.avatarWell)
-                Text(initial)
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(statusColor)
+                if let photo = restaurant.photoURL, let url = URL(string: photo) {
+                    AsyncImage(url: url) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Text(initial)
+                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                            .foregroundStyle(statusColor)
+                    }
+                    .frame(width: HFMetrics.avatarWell, height: HFMetrics.avatarWell)
+                    .clipShape(RoundedRectangle(cornerRadius: HFMetrics.wellRadius))
+                } else {
+                    Text(initial)
+                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .foregroundStyle(statusColor)
+                }
             }
 
             // Main content
@@ -65,6 +78,14 @@ struct RestaurantRowView: View {
                         Text("Alcohol")
                             .font(.caption)
                             .foregroundStyle(.hfHidden)
+                    }
+
+                    if let hours = restaurant.hours {
+                        Text("·").foregroundStyle(.secondary).font(.caption)
+                        Text(hours.isOpen() ? "Open" : "Closed")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(hours.isOpen() ? .hfHalal : .secondary)
                     }
                 }
             }

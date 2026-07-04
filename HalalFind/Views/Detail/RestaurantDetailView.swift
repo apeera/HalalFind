@@ -16,10 +16,17 @@ struct RestaurantDetailView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // Hero map
-                mapThumbnail
-                    .frame(height: 220)
-                    .clipped()
+                // Hero: the restaurant photo when we have one (map stays a tap
+                // away via Directions/address); otherwise the mini map as before.
+                if let photo = restaurant.photoURL, let url = URL(string: photo) {
+                    heroPhoto(url)
+                        .frame(height: 220)
+                        .clipped()
+                } else {
+                    mapThumbnail
+                        .frame(height: 220)
+                        .clipped()
+                }
 
                 VStack(spacing: 16) {
                     // Identity card
@@ -102,6 +109,28 @@ struct RestaurantDetailView: View {
         } else {
             ShareLink(item: shareText, label: label)
         }
+    }
+
+    // MARK: - Hero photo
+
+    private func heroPhoto(_ url: URL) -> some View {
+        AsyncImage(url: url) { image in
+            image.resizable().scaledToFill()
+        } placeholder: {
+            Rectangle().fill(statusColor.opacity(0.08))
+                .overlay(ProgressView())
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let attribution = restaurant.photoAttribution {
+                Text(attribution)
+                    .font(.system(size: 9))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(.black.opacity(0.35), in: Capsule())
+                    .padding(8)
+            }
+        }
+        .accessibilityHidden(true)  // decorative — never carries halal info
     }
 
     // MARK: - Map
@@ -224,97 +253,8 @@ struct RestaurantDetailView: View {
         }
     }
 
-    // MARK: - Info card
-
-    private var infoCard: some View {
-        VStack(spacing: 0) {
-            infoRow(icon: "mappin.and.ellipse", color: .red, isFirst: true) {
-                Button(restaurant.address) { openInMaps() }
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                    .font(.subheadline)
-            }
-
-            if let phone = restaurant.phone {
-                Divider().padding(.leading, 44)
-                infoRow(icon: "phone.fill", color: .hfHalal) {
-                    Button(phone) {
-                        if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
-                            UIApplication.shared.open(url)
-                        }
-                    }
-                    .foregroundStyle(.hfHalal)
-                    .font(.subheadline)
-                }
-            }
-
-            if let url = websiteURL {
-                Divider().padding(.leading, 44)
-                infoRow(icon: "globe", color: .blue) {
-                    Link(url.absoluteString, destination: url)
-                        .foregroundStyle(.blue)
-                        .font(.subheadline)
-                        .lineLimit(1)
-                }
-            }
-
-            if let price = restaurant.priceRange {
-                Divider().padding(.leading, 44)
-                infoRow(icon: "dollarsign.circle.fill", color: .purple, isLast: true) {
-                    Text(price.rawValue + " · " + priceLabel(price))
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                }
-            }
-            // Verification date now lives in ProvenanceCard ("How we verified this").
-        }
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func infoRow<C: View>(
-        icon: String, color: Color, isFirst: Bool = false, isLast: Bool = false,
-        @ViewBuilder content: () -> C
-    ) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(color)
-                .frame(width: 20)
-                .padding(.leading, 16)
-            content()
-            Spacer()
-        }
-        .padding(.vertical, 14)
-        .padding(.trailing, 16)
-    }
-
-    // MARK: - Halal dishes
-
-    private var halalDishesCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Halal Dishes", systemImage: "fork.knife")
-                .font(.headline)
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-
-            VStack(spacing: 0) {
-                ForEach(Array(restaurant.halalDishes.enumerated()), id: \.offset) { index, dish in
-                    if index > 0 { Divider().padding(.leading, 16) }
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(.hfHalal)
-                            .frame(width: 7, height: 7)
-                        Text(dish)
-                            .font(.subheadline)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                }
-            }
-            .padding(.bottom, 2)
-        }
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-    }
+    // Info card, hours, and dishes live in the private extension below
+    // (keeps the struct body under SwiftLint's type_body_length).
 
     // MARK: - Tags
 
@@ -421,6 +361,141 @@ struct RestaurantDetailView: View {
         case .upscale:  "Upscale"
         case .fine:     "Fine Dining"
         }
+    }
+}
+
+// MARK: - Info / hours / dishes sections
+
+private extension RestaurantDetailView {
+    var infoCard: some View {
+        VStack(spacing: 0) {
+            infoRow(icon: "mappin.and.ellipse", color: .red) {
+                Button(restaurant.address) { openInMaps() }
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .font(.subheadline)
+            }
+
+            if let hours = restaurant.hours {
+                Divider().padding(.leading, 44)
+                hoursRow(hours)
+            }
+
+            if let phone = restaurant.phone {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "phone.fill", color: .hfHalal) {
+                    Button(phone) {
+                        if let url = URL(string: "tel:\(phone.filter { $0.isNumber })") {
+                            UIApplication.shared.open(url)
+                        }
+                    }
+                    .foregroundStyle(.hfHalal)
+                    .font(.subheadline)
+                }
+            }
+
+            if let url = websiteURL {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "globe", color: .blue) {
+                    Link(url.absoluteString, destination: url)
+                        .foregroundStyle(.blue)
+                        .font(.subheadline)
+                        .lineLimit(1)
+                }
+            }
+
+            if let price = restaurant.priceRange {
+                Divider().padding(.leading, 44)
+                infoRow(icon: "dollarsign.circle.fill", color: .purple) {
+                    Text(price.rawValue + " · " + priceLabel(price))
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                }
+            }
+            // Verification date now lives in ProvenanceCard ("How we verified this").
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// "Open now · until 10 PM"-style line; expands to the full week.
+    func hoursRow(_ hours: OpeningHours) -> some View {
+        let open = hours.isOpen()
+        return DisclosureGroup {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(hours.weekdayDescriptions, id: \.self) { line in
+                    Text(line)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 32)
+            .padding(.bottom, 10)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "clock.fill")
+                    .foregroundStyle(open ? .hfHalal : .secondary)
+                    .frame(width: 20)
+                Text(open ? "Open now" : "Closed")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(open ? .hfHalal : .secondary)
+                if let today = hours.todayDescription() {
+                    // Strip the "Monday: " prefix — the row already says today.
+                    let times = today.replacingOccurrences(
+                        of: #"^[A-Za-z]+: "#, with: "", options: .regularExpression)
+                    Text("· \(times)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .tint(.secondary)
+    }
+
+    func infoRow<C: View>(
+        icon: String, color: Color, @ViewBuilder content: () -> C
+    ) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .frame(width: 20)
+                .padding(.leading, 16)
+            content()
+            Spacer()
+        }
+        .padding(.vertical, 14)
+        .padding(.trailing, 16)
+    }
+
+    var halalDishesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Halal Dishes", systemImage: "fork.knife")
+                .font(.headline)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+
+            VStack(spacing: 0) {
+                ForEach(Array(restaurant.halalDishes.enumerated()), id: \.offset) { index, dish in
+                    if index > 0 { Divider().padding(.leading, 16) }
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(.hfHalal)
+                            .frame(width: 7, height: 7)
+                        Text(dish)
+                            .font(.subheadline)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+            .padding(.bottom, 2)
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
