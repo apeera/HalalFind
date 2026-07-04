@@ -5,6 +5,7 @@ struct RestaurantListView: View {
     @Environment(LocationService.self) private var locationService
     @Binding var showFindMyMeal: Bool
     @Binding var showSubmit: Bool
+    @Binding var showSurpriseMe: Bool
 
     private var sorted: [Restaurant] {
         let results = store.filteredRestaurants
@@ -87,6 +88,11 @@ struct RestaurantListView: View {
                     Task { await store.load() }
                 }
             }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            SurpriseMeFAB { showSurpriseMe = true }
+                .padding(.trailing, 16)
+                .padding(.bottom, 16)
         }
     }
 

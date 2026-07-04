@@ -3,18 +3,21 @@ import SwiftUI
 struct ContentView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(SubscriptionService.self) private var subscriptions
-    @State private var selectedTab = 0
+    // Launch arg `-initialTab N` (NSArgumentDomain) selects the starting tab —
+    // used by screenshot automation; defaults to 0 (Map) for real users.
+    @State private var selectedTab = UserDefaults.standard.integer(forKey: "initialTab")
     @State private var showFilter = false
     @State private var showSubmit = false
-    @State private var showSaved = false
     @State private var showFindMyMeal = false
     @State private var showHalalCheck = false
+    @State private var showSurpriseMe = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            // Map
+            // Map — home. Carries the pinned "Is this place halal?" bar (the #1
+            // job) and the Surprise Me floating button.
             NavigationStack {
-                MapContainerView()
+                MapContainerView(showHalalCheck: $showHalalCheck, showSurpriseMe: $showSurpriseMe)
                     .navigationTitle("HalalFind")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { discoverToolbar }
@@ -24,36 +27,32 @@ struct ContentView: View {
 
             // List
             NavigationStack {
-                RestaurantListView(showFindMyMeal: $showFindMyMeal, showSubmit: $showSubmit)
-                    .navigationTitle("HalalFind")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { discoverToolbar }
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarLeading) {
-                            Button { showSaved = true } label: {
-                                Image(systemName: "heart.fill")
-                                    .foregroundStyle(.hfHalal)
-                            }
-                            .accessibilityLabel("Saved restaurants")
+                RestaurantListView(
+                    showFindMyMeal: $showFindMyMeal,
+                    showSubmit: $showSubmit,
+                    showSurpriseMe: $showSurpriseMe
+                )
+                .navigationTitle("HalalFind")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { discoverToolbar }
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button { showHalalCheck = true } label: {
+                            Image(systemName: "magnifyingglass.circle.fill")
+                                .foregroundStyle(.hfHalal)
                         }
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button { showHalalCheck = true } label: {
-                                Image(systemName: "magnifyingglass.circle.fill")
-                                    .foregroundStyle(.hfHalal)
-                            }
-                            .accessibilityLabel("Check if a place is halal")
-                        }
+                        .accessibilityLabel("Check if a place is halal")
                     }
+                }
             }
             .tabItem { Label("List", systemImage: "list.bullet") }
             .tag(1)
 
-            // Surprise Me (free — a random pick from the current filters)
+            // Saved — a first-class tab (was buried behind a toolbar heart).
             NavigationStack {
-                SurpriseMeView()
-                    .environment(store)
+                SavedListView()
             }
-            .tabItem { Label("Surprise Me", systemImage: "sparkles") }
+            .tabItem { Label("Saved", systemImage: "heart.fill") }
             .tag(2)
 
             // Profile
@@ -72,11 +71,6 @@ struct ContentView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showSaved) {
-            NavigationStack { SavedListView() }
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
         .sheet(isPresented: $showHalalCheck) {
             HalalCheckView(onSubmit: {
                 showHalalCheck = false
@@ -92,6 +86,12 @@ struct ContentView: View {
                 .environment(subscriptions)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        // Surprise Me — demoted from a whole tab to a moment: the floating
+        // sparkle button on Map/List spins up a random pick.
+        .sheet(isPresented: $showSurpriseMe) {
+            SurpriseMeView()
+                .environment(store)
         }
     }
 
@@ -119,5 +119,25 @@ struct ContentView: View {
             .accessibilityLabel("Filters")
             .accessibilityValue(store.activeFilterCount > 0 ? "\(store.activeFilterCount) active" : "None active")
         }
+    }
+}
+
+// MARK: - Surprise Me floating button (shared by Map + List)
+
+/// The sparkle FAB: one tap → a random pick from the current filters. Sits
+/// above the tab bar, hidden while a map card is open so it never collides.
+struct SurpriseMeFAB: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(.hfHalal, in: Circle())
+                .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+        }
+        .accessibilityLabel("Surprise me — pick a random restaurant")
     }
 }

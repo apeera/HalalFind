@@ -4,6 +4,8 @@ import MapKit
 struct MapContainerView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(LocationService.self) private var locationService
+    @Binding var showHalalCheck: Bool
+    @Binding var showSurpriseMe: Bool
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
 
@@ -65,6 +67,12 @@ struct MapContainerView: View {
                 if locationService.authorizationStatus == .denied {
                     LocationDeniedBanner()
                 }
+                // The #1 job — "is THIS place halal?" — pinned on the home
+                // screen instead of hiding behind a toolbar icon.
+                HalalCheckBar { showHalalCheck = true }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
             }
         }
         .onChange(of: locationService.userLocation) { _, location in
@@ -100,6 +108,15 @@ struct MapContainerView: View {
                     .transition(.opacity)
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            // Surprise Me floating button — hidden while a card is up.
+            if selectedRestaurant == nil {
+                SurpriseMeFAB { showSurpriseMe = true }
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 16)
+                    .transition(.opacity)
+            }
+        }
         .overlay(alignment: .bottom) {
             if let restaurant = selectedRestaurant {
                 RestaurantCardView(restaurant: restaurant) {
@@ -126,6 +143,35 @@ struct MapContainerView: View {
         withAnimation(.hfSpring) {
             cameraPosition = .region(MKCoordinateRegion(center: cluster.coordinate, span: newSpan))
         }
+    }
+}
+
+// MARK: - Pinned Halal Check bar (the promoted #1 job)
+
+/// Looks like a search field, acts like a door: one tap opens the full
+/// "Is this place halal?" lookup. Material so the map reads through it.
+private struct HalalCheckBar: View {
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.subheadline)
+                    .foregroundStyle(.hfHalal)
+                Text("Is this place halal?")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Check if a place is halal")
+        .accessibilityHint("Opens a search for any restaurant's halal status")
     }
 }
 
