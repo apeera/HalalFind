@@ -30,30 +30,44 @@ LIMIT = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--limit=")
 BUCKET = "restaurant-photos"
 
 
+def _retry(fn, tries=3):
+    """One transient timeout must never kill a 400-row run."""
+    for attempt in range(tries):
+        try:
+            return fn()
+        except requests.RequestException:
+            if attempt == tries - 1:
+                return None
+            time.sleep(3 * (attempt + 1))
+    return None
+
+
 def find_place_id(name, address):
-    r = requests.post(
+    r = _retry(lambda: requests.post(
         "https://places.googleapis.com/v1/places:searchText",
         headers={"X-Goog-Api-Key": GK, "X-Goog-FieldMask": "places.id",
                  "Content-Type": "application/json"},
-        json={"textQuery": f"{name}, {address}", "maxResultCount": 1}, timeout=20)
+        json={"textQuery": f"{name}, {address}", "maxResultCount": 1}, timeout=30))
+    if r is None:
+        return None
     places = (r.json() or {}).get("places") or []
     return places[0]["id"] if places else None
 
 
 def place_details(place_id):
-    r = requests.get(
+    r = _retry(lambda: requests.get(
         f"https://places.googleapis.com/v1/places/{place_id}",
         headers={"X-Goog-Api-Key": GK,
-                 "X-Goog-FieldMask": "regularOpeningHours,photos"}, timeout=20)
-    return r.json() if r.status_code == 200 else None
+                 "X-Goog-FieldMask": "regularOpeningHours,photos"}, timeout=30))
+    return r.json() if r is not None and r.status_code == 200 else None
 
 
 def rehost_photo(row_id, photo):
     """Download one Places photo and upload it to our public bucket."""
-    media = requests.get(
+    media = _retry(lambda: requests.get(
         f"https://places.googleapis.com/v1/{photo['name']}/media",
-        params={"key": GK, "maxWidthPx": 800}, timeout=30)
-    if media.status_code != 200 or not media.content:
+        params={"key": GK, "maxWidthPx": 800}, timeout=45))
+    if media is None or media.status_code != 200 or not media.content:
         return None
     path = f"{row_id}.jpg"
     up = requests.post(
