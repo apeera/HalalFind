@@ -55,6 +55,9 @@ targets:
         product: RevenueCat
       - package: RevenueCat
         product: RevenueCatUI
+    scheme:
+      testTargets:
+        - HalalFindTests
     info:
       path: HalalFind/Info.plist
       properties:
@@ -73,3 +76,16 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+
+  HalalFindTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: HalalFindTests
+    dependencies:
+      - target: HalalFind
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.halalapp.halalfind.tests
+        SWIFT_VERSION: 5.9
+        GENERATE_INFOPLIST_FILE: YES

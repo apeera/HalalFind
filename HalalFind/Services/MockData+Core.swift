@@ -24,13 +24,17 @@ extension MockData {
             address: "11 E Adams St, Chicago, IL 60603",
             phone: "(312) 212-0600",
             latitude: 41.8793, longitude: -87.6275,
-            halalStatus: .fullyHalal,
+            // Audit 2026-07-04: Naf Naf offers BOTH halal-certified and
+            // non-halal meat options — genuine hidden halal, not fully.
+            halalStatus: .partialHalal,
             certificationType: .certified,
             alcoholServed: false, sharedKitchen: false,
-            halalDishes: [],
+            halalDishes: ["Halal Crispy Chicken Tenders (certified)"],
             cuisineType: "Middle Eastern", priceRange: .budget,
-            verifiedBy: .manual, confidenceScore: 1.0,
-            website: nil, notes: nil, reportCount: 0
+            verifiedBy: .community, confidenceScore: 0.9,
+            website: nil,
+            notes: "Only the Halal Crispy Chicken Tenders are third-party certified (Halal Transactions of Omaha). Other meats are not halal.",
+            reportCount: 0
         ),
         Restaurant(
             id: UUID(),
@@ -161,22 +165,8 @@ extension MockData {
             notes: "Manager confirmed halal beef sourcing for select cuts. Shared grill with non-halal items. Alcohol served.",
             reportCount: 0
         ),
-        Restaurant(
-            id: UUID(),
-            name: "Protein Bar",
-            address: "225 W Randolph St, Chicago, IL 60606",
-            phone: "(312) 466-0555",
-            latitude: 41.8842, longitude: -87.6363,
-            halalStatus: .partialHalal,
-            certificationType: .ownerClaimed,
-            alcoholServed: false, sharedKitchen: false,
-            halalDishes: ["Grilled Chicken Bowl", "Chicken Burrito"],
-            cuisineType: "Healthy / Fast Casual", priceRange: .moderate,
-            verifiedBy: .aiCall, confidenceScore: 0.8,
-            website: nil,
-            notes: "Confirmed halal chicken supplier. Staff verified via AI call.",
-            reportCount: 0
-        ),
+        // Protein Bar REMOVED 2026-07-04: audit found a bacon burrito on the menu
+        // and no grounded halal evidence; unpublished to the call list.
         Restaurant(
             id: UUID(),
             name: "GT Fish & Oyster",
@@ -393,22 +383,8 @@ extension MockData {
             notes: "Turkish-Mediterranean. Certified halal.",
             reportCount: 0
         ),
-        Restaurant(
-            id: UUID(),
-            name: "Serai",
-            address: "2169 N Milwaukee Ave, Chicago, IL 60647",
-            phone: "(773) 697-4751",
-            latitude: 41.9219, longitude: -87.7071,
-            halalStatus: .fullyHalal,
-            certificationType: .certified,
-            alcoholServed: false, sharedKitchen: false,
-            halalDishes: [],
-            cuisineType: "Malaysian", priceRange: .moderate,
-            verifiedBy: .community, confidenceScore: 0.9,
-            website: nil,
-            notes: "Well-known halal spot. Malaysian cuisine.",
-            reportCount: 0
-        ),
+        // Serai REMOVED 2026-07-04: full-DB audit found BBQ pork noodle soup and
+        // bacon-wrapped shrimp on its menu — the May scrape was a false positive.
         Restaurant(
             id: UUID(),
             name: "Cairo Kebab",

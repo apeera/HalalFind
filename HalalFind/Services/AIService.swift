@@ -99,7 +99,8 @@ final class AIService {
     // bidi characters and cap length here before the reason is rendered next to
     // the (authoritative, DB-derived) status badge. The displayed halal status
     // never comes from this text — only from `restaurant.halalStatus`.
-    private static func sanitizeReason(_ raw: String) -> String {
+    // internal (not private) so the unit tests can exercise the sanitizer.
+    static func sanitizeReason(_ raw: String) -> String {
         var out = ""
         for scalar in raw.unicodeScalars {
             let codePoint = scalar.value

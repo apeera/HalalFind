@@ -330,22 +330,8 @@ extension MockData {
             notes: "Halal-certified birria tacos in Pilsen. Muslim-owned.",
             reportCount: 0
         ),
-        Restaurant(
-            id: UUID(),
-            name: "Beity",
-            address: "813 W Fulton Market, Chicago, IL 60607",
-            phone: nil,
-            latitude: 41.8863, longitude: -87.6487,
-            halalStatus: .fullyHalal,
-            certificationType: .ownerClaimed,
-            alcoholServed: false, sharedKitchen: false,
-            halalDishes: [],
-            cuisineType: "Lebanese / Middle Eastern", priceRange: .moderate,
-            verifiedBy: .manual, confidenceScore: 0.95,
-            website: nil,
-            notes: "All meats are halal. Lebanese comfort food in Fulton Market.",
-            reportCount: 0
-        ),
+        // Beity REMOVED 2026-07-04: audit found no grounded halal evidence
+        // (two verifier runs); unpublished to the call list pending a phone call.
         Restaurant(
             id: UUID(),
             name: "Monarch & Lion",
@@ -378,22 +364,8 @@ extension MockData {
             notes: "Michelin-recognized. Most meat is halal-sourced. Alcohol served. River North.",
             reportCount: 0
         ),
-        Restaurant(
-            id: UUID(),
-            name: "Lilac Tiger",
-            address: "1742 W Division St, Chicago, IL 60622",
-            phone: nil,
-            latitude: 41.9033, longitude: -87.6715,
-            halalStatus: .partialHalal,
-            certificationType: .communityVerified,
-            alcoholServed: true, sharedKitchen: true,
-            halalDishes: ["Butter Chicken", "Lamb Curry", "Chicken Tikka"],
-            cuisineType: "Asian Fusion", priceRange: .moderate,
-            verifiedBy: .community, confidenceScore: 0.75,
-            website: nil,
-            notes: "Indian-Korean fusion cocktail bar. Halal meat options available. Full bar with alcohol.",
-            reportCount: 0
-        ),
+        // Lilac Tiger REMOVED 2026-07-04: audit found no halal evidence in two
+        // verifier runs; unpublished to the call list.
         Restaurant(
             id: UUID(),
             name: "Mirra",

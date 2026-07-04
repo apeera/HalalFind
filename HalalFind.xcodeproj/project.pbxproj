@@ -18,6 +18,7 @@
 		25F52FC2D789049035FAA663 /* EmailAuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7049F8FCC703F40AC954112B /* EmailAuthView.swift */; };
 		287158F6EDAAF1FCA692759D /* MockData+Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F028F660A70F188D401B245 /* MockData+Core.swift */; };
 		2EACD93D599A4F2FFBC90BF3 /* SupabaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F008AA8CDB275FD2AF715220 /* SupabaseService.swift */; };
+		2F734D568EC4B9E719202F70 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FFA6E13E0E09898C91727B /* ThemeTests.swift */; };
 		36D6D2F267E88B33049A5295 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */; };
 		36FC3F6202E7E8038234B49B /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = DB22E7D0331172C9207B8D3C /* RevenueCatUI */; };
 		3CE0BA47C5B9DD84E510F5B5 /* RestaurantListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49465ADD2C74082C999F09E7 /* RestaurantListView.swift */; };
@@ -29,6 +30,7 @@
 		5DBFD2959163FBE2B2119D7A /* RestaurantStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D5369AE84832DE29F8AE49 /* RestaurantStore.swift */; };
 		5EF12322925E0ECBA6594932 /* RestaurantRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647E18E81B5084CE988C80CE /* RestaurantRowView.swift */; };
 		7205B50C91CBE6291909A62E /* RestaurantAnnotationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8DB69522ACBE458601981E /* RestaurantAnnotationView.swift */; };
+		72CFB73D85F646C5E8032036 /* MapClusteringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73CF62FACAC76B1451A1A09 /* MapClusteringTests.swift */; };
 		73BFB5802AF2BB593669A889 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E2CD785454B915316BB7AD /* FilterSheet.swift */; };
 		83A88F2148A9BABB12D55CA8 /* FindMyMealView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4937ECFA4067E409082B9E15 /* FindMyMealView.swift */; };
 		88E42542B05641BB397BB3F2 /* FavoriteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0534F60FAA46795270BD0D0B /* FavoriteButton.swift */; };
@@ -53,10 +55,21 @@
 		FAF64DBE13007949D71FFE38 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 88C94933F00C3F2A9FE06BBB /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		96BAC688A6D1B8CF5C973AE7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 08A7F553881D4BCB75F40C88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3A5F58B300B4D753A1D54340;
+			remoteInfo = HalalFind;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		0534F60FAA46795270BD0D0B /* FavoriteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteButton.swift; sourceTree = "<group>"; };
 		06A54382E2A06388C6FDF912 /* AuthPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPromptView.swift; sourceTree = "<group>"; };
 		0E27B0AFB2FB9EBA73323FCB /* ProvenanceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceCard.swift; sourceTree = "<group>"; };
+		0FACCDD906D9E71072C92A21 /* HalalFindTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HalalFindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		210F7797F821F7CCE0E95695 /* HalalFind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HalalFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		325A0F8CB7D0540F3A78903B /* HalalFind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalalFind.entitlements; sourceTree = "<group>"; };
@@ -88,8 +101,10 @@
 		BC17362D808EC423133E2612 /* RouletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouletteView.swift; sourceTree = "<group>"; };
 		BCDEF64A846926D7BD6B5F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C4A882773CFC7E9ECFC807D1 /* MapContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapContainerView.swift; sourceTree = "<group>"; };
+		C4FFA6E13E0E09898C91727B /* ThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTests.swift; sourceTree = "<group>"; };
 		CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CFC7F603645B94589B5BAC10 /* Restaurant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Restaurant.swift; sourceTree = "<group>"; };
+		D73CF62FACAC76B1451A1A09 /* MapClusteringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapClusteringTests.swift; sourceTree = "<group>"; };
 		DE6EAEE6D35E9D44086FF657 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
 		E3B76075655F2646436A9ECE /* settings.local.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = settings.local.json; sourceTree = "<group>"; };
 		E62B3BB1BD910E25B464F1CB /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -175,6 +190,15 @@
 			path = Favorites;
 			sourceTree = "<group>";
 		};
+		3F9AF23FA97CEFC51A8394EF /* HalalFindTests */ = {
+			isa = PBXGroup;
+			children = (
+				D73CF62FACAC76B1451A1A09 /* MapClusteringTests.swift */,
+				C4FFA6E13E0E09898C91727B /* ThemeTests.swift */,
+			);
+			path = HalalFindTests;
+			sourceTree = "<group>";
+		};
 		436D610D024A869628744E08 /* Views */ = {
 			isa = PBXGroup;
 			children = (
@@ -234,6 +258,7 @@
 			isa = PBXGroup;
 			children = (
 				0A994D4E52FEAB9B87FDB9AE /* HalalFind */,
+				3F9AF23FA97CEFC51A8394EF /* HalalFindTests */,
 				AC568C0D289984225F2C4C4D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -269,6 +294,7 @@
 			isa = PBXGroup;
 			children = (
 				210F7797F821F7CCE0E95695 /* HalalFind.app */,
+				0FACCDD906D9E71072C92A21 /* HalalFindTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -303,6 +329,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		230BBF2528E972155C1703C0 /* HalalFindTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B157A7288130B9CDC8E5686C /* Build configuration list for PBXNativeTarget "HalalFindTests" */;
+			buildPhases = (
+				F03A953F06655027B845A983 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5EE7B0FFAF487D75880AB142 /* PBXTargetDependency */,
+			);
+			name = HalalFindTests;
+			packageProductDependencies = (
+			);
+			productName = HalalFindTests;
+			productReference = 0FACCDD906D9E71072C92A21 /* HalalFindTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		3A5F58B300B4D753A1D54340 /* HalalFind */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9516BE74149E98827110927B /* Build configuration list for PBXNativeTarget "HalalFind" */;
@@ -355,6 +399,7 @@
 			projectRoot = "";
 			targets = (
 				3A5F58B300B4D753A1D54340 /* HalalFind */,
+				230BBF2528E972155C1703C0 /* HalalFindTests */,
 			);
 		};
 /* End PBXProject section */
@@ -418,9 +463,62 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F03A953F06655027B845A983 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72CFB73D85F646C5E8032036 /* MapClusteringTests.swift in Sources */,
+				2F734D568EC4B9E719202F70 /* ThemeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		5EE7B0FFAF487D75880AB142 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3A5F58B300B4D753A1D54340 /* HalalFind */;
+			targetProxy = 96BAC688A6D1B8CF5C973AE7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		345B0C6594231029104019D4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HalalFind.app/HalalFind";
+			};
+			name = Release;
+		};
+		3A821ACC343E002A03EC2C32 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.halalapp.halalfind.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HalalFind.app/HalalFind";
+			};
+			name = Debug;
+		};
 		6E3629AEFA0D4E5F36009C7D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -599,6 +697,15 @@
 			buildConfigurations = (
 				DFA950A9221AA1834F59E755 /* Debug */,
 				9094753E109CCFCA678D4F5B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B157A7288130B9CDC8E5686C /* Build configuration list for PBXNativeTarget "HalalFindTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3A821ACC343E002A03EC2C32 /* Debug */,
+				345B0C6594231029104019D4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
