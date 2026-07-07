@@ -6,6 +6,7 @@ struct RestaurantDetailView: View {
     @Environment(RestaurantStore.self) private var store
     @State private var showReportSheet = false
     @State private var reportReason = ""
+    @State private var reportError: String?
     /// Branded verdict card for the share sheet, rendered once on appear.
     @State private var shareCard: Image?
     /// Drives the verdict-stamp moment: the seal presses in on appear.
@@ -291,6 +292,13 @@ struct RestaurantDetailView: View {
                     TextField("Describe the issue...", text: $reportReason, axis: .vertical)
                         .lineLimit(4...8)
                 }
+                if let reportError {
+                    Section {
+                        Text(reportError)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                }
             }
             .navigationTitle("Report an Issue")
             .navigationBarTitleDisplayMode(.inline)
@@ -301,8 +309,17 @@ struct RestaurantDetailView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Submit") {
                         Task {
-                            try? await store.report(restaurant: restaurant, reason: reportReason)
-                            showReportSheet = false
+                            do {
+                                try await store.report(restaurant: restaurant, reason: reportReason)
+                                reportError = nil
+                                showReportSheet = false
+                            } catch {
+                                // Never dismiss as if it worked — a swallowed
+                                // failure loses the data-quality signal AND
+                                // lies to the user. (Duplicates within 24h are
+                                // rejected server-side by the flood guard.)
+                                reportError = "Couldn't send this report — it may be a duplicate of a recent one, or your connection dropped. Try again."
+                            }
                         }
                     }
                     .disabled(reportReason.isEmpty)
