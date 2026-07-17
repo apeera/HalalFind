@@ -1,11 +1,15 @@
-# HalalFind — Support
+# Bismillah Eats — Support
+
+> **⚠️ SUPERSEDED (2026-07-16).** The canonical support page now lives at
+> `site/support.html`, published at **https://bismillaheats.com/support.html**
+> (Bismillah Eats branding, support@bismillaheats.com contact — live forwarder
+> to Gmail — and the in-app Profile → Delete Account path).
+> Update THAT file going forward; this draft is kept for history only.
 
 *Need help, found a problem, or know a halal spot we're missing? You're in the right place.*
 
-**Contact:** apeera786@gmail.com
+**Contact:** support@bismillaheats.com
 *(We read every message. Expect a reply within 1–2 days.)*
-
-> Tip for launch: set up a dedicated `support@halalfind.app` (or similar) alias forwarding to the inbox above, and use that in App Store Connect — looks more professional and is easy to hand off later.
 
 ---
 

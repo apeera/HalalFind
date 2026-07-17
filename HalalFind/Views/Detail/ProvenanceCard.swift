@@ -18,7 +18,7 @@ struct ProvenanceCard: View {
         if restaurant.confidenceScore < 0.8 {
             return ("person.2.fill", "Community-reported")
         }
-        return ("checkmark.shield.fill", "Reviewed by HalalFind")
+        return ("checkmark.shield.fill", "Reviewed by Bismillah Eats")
     }
 
     var body: some View {

@@ -120,7 +120,7 @@ struct ShareCardView: View {
             Image(systemName: "mappin.and.ellipse")
                 .font(.footnote.weight(.bold))
                 .foregroundStyle(status.color)
-            Text("HalalFind")
+            Text("Bismillah Eats")
                 .font(.hfDisplay(.subheadline, .bold))
                 .foregroundStyle(.black)
             if let fresh = Freshness.label(restaurant.lastVerifiedDate) {

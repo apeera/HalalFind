@@ -131,7 +131,7 @@ struct ProfileView: View {
             }
         }
         .confirmationDialog(
-            "Sign out of HalalFind?",
+            "Sign out of Bismillah Eats?",
             isPresented: $showSignOutConfirm,
             titleVisibility: .visible
         ) {

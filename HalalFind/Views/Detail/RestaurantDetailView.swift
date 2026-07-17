@@ -360,7 +360,7 @@ struct RestaurantDetailView: View {
             parts.append("Halal dishes: \(restaurant.halalDishes.joined(separator: ", "))")
         }
         parts.append(restaurant.address)
-        parts.append("Found on HalalFind")
+        parts.append("Found on Bismillah Eats")
         return parts.joined(separator: "\n")
     }
 

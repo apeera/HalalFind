@@ -256,7 +256,7 @@ struct HalalLegendView: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("HalalFind uses three categories to help you eat with confidence.")
+                    Text("Bismillah Eats uses three categories to help you eat with confidence.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)

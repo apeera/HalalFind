@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bismillah Eats - Verified Halal Restaurants in Chicago</title>
+  <meta name="description"
+    content="Bismillah Eats helps Chicago Muslims find verified halal restaurants - including hidden halal spots that don't advertise it. Launching on the App Store in 2026.">
+  <meta property="og:title" content="Bismillah Eats - Verified Halal Restaurants in Chicago">
+  <meta property="og:description"
+    content="435+ Chicago restaurants verified - including hidden halal spots that don't advertise it. Launching on the App Store in 2026.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bismillaheats.com/">
+  <meta property="og:image" content="https://bismillaheats.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://bismillaheats.com/">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4C18 4 8 14.5 8 27c0 17 24 33 24 33s24-16 24-33C56 14.5 46 4 32 4Z' fill='%231e6f50'/%3E%3Ccircle cx='34' cy='26' r='10' fill='%23faf6ee'/%3E%3Ccircle cx='38' cy='24' r='9' fill='%231e6f50'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "APPRODUCTIONS LLC",
+    "brand": { "@type": "Brand", "name": "Bismillah Eats" },
+    "description": "Maker of Bismillah Eats, a halal restaurant discovery app for Chicago.",
+    "url": "https://bismillaheats.com",
+    "email": "support@bismillaheats.com"
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&family=Amiri&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --evergreen: #1e6f50;
+      --evergreen-deep: #14503a;
+      --saffron: #e8930c;
+      --cream: #faf6ee;
+      --ink: #221f1a;
+      --stone: #6f6a60;
+      --border: #eadfcc;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Figtree", -apple-system, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2 {
+      font-family: "Fraunces", Georgia, serif;
+    }
+
+    /* --- Hero --- */
+    .hero {
+      position: relative;
+      background: linear-gradient(168deg, var(--evergreen) 0%, var(--evergreen-deep) 100%);
+      color: #fff;
+      text-align: center;
+      padding: 64px 24px 72px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      /* subtle eight-point star lattice, mosque-tile energy */
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='white' stroke-opacity='0.07'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    .hero>* {
+      position: relative;
+    }
+
+    .bismillah {
+      font-family: "Amiri", serif;
+      font-size: 1.5rem;
+      opacity: 0.85;
+      letter-spacing: 0.02em;
+      margin-bottom: 18px;
+    }
+
+    .mark {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 18px;
+      display: block;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 7vw, 3.4rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+    }
+
+    .tagline {
+      font-size: 1.15rem;
+      margin: 14px auto 0;
+      max-width: 480px;
+      opacity: 0.92;
+    }
+
+    .stat {
+      margin-top: 18px;
+      font-weight: 600;
+      font-size: 1rem;
+      color: #ffe9c4;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 26px;
+      background: var(--saffron);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.83rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 9px 20px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    }
+
+
+    /* page-load reveal */
+    .hero>*,
+    main>* {
+      animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .hero> :nth-child(2) {
+      animation-delay: 0.07s;
+    }
+
+    .hero> :nth-child(3) {
+      animation-delay: 0.14s;
+    }
+
+    .hero> :nth-child(4) {
+      animation-delay: 0.21s;
+    }
+
+    .hero> :nth-child(5) {
+      animation-delay: 0.28s;
+    }
+
+    .hero> :nth-child(6) {
+      animation-delay: 0.35s;
+    }
+
+    main>* {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .hero>*,
+      main>* {
+        animation: none;
+      }
+    }
+
+    /* --- Body --- */
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 52px 24px 24px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 26px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 2px rgba(34, 31, 26, 0.04);
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .card p {
+      color: #4a463f;
+      font-size: 0.98rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 9px;
+      vertical-align: 1px;
+    }
+
+    .dot.green {
+      background: var(--evergreen);
+      box-shadow: 0 0 0 4px rgba(30, 111, 80, 0.14);
+    }
+
+    .dot.orange {
+      background: var(--saffron);
+      box-shadow: 0 0 0 4px rgba(232, 147, 12, 0.16);
+    }
+
+    .promise {
+      border-left: 3px solid var(--saffron);
+      background: #fff8ec;
+      border-radius: 0 12px 12px 0;
+      padding: 18px 22px;
+      margin: 28px 0;
+      font-size: 0.98rem;
+      color: #4a463f;
+    }
+
+    .promise strong {
+      color: var(--ink);
+    }
+
+    .support {
+      text-align: center;
+      border-top: 1px solid var(--border);
+      margin-top: 44px;
+      padding-top: 36px;
+    }
+
+    .support h2 {
+      font-size: 1.3rem;
+      margin-bottom: 8px;
+    }
+
+    .support a {
+      color: var(--evergreen);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a:focus-visible {
+      outline: 3px solid var(--evergreen-deep);
+      outline-offset: 3px;
+    }
+
+    .support a:hover {
+      text-decoration: underline;
+    }
+
+    .support p {
+      font-size: 0.95rem;
+      color: #4a463f;
+    }
+
+    .entity {
+      margin-top: 22px;
+      font-size: 0.9rem;
+      color: var(--stone);
+    }
+
+    footer {
+      text-align: center;
+      padding: 36px 24px 52px;
+      color: var(--stone);
+      font-size: 0.86rem;
+    }
+
+    footer a {
+      color: var(--stone);
+    }
+  </style>
+</head>
+
+<body>
+  <section class="hero">
+    <p class="bismillah" lang="ar" dir="rtl" title="In the name of God">بِسْمِ الله</p>
+    <svg class="mark" viewBox="0 0 64 64" role="img" aria-label="Bismillah Eats map-pin mark">
+      <path d="M32 4C18 4 8 14.5 8 27c0 17 24 33 24 33s24-16 24-33C56 14.5 46 4 32 4Z" fill="#faf6ee" />
+      <circle cx="34" cy="26" r="10" fill="#14503a" />
+      <circle cx="38" cy="24" r="9" fill="#faf6ee" />
+    </svg>
+    <h1>Bismillah Eats</h1>
+    <p class="tagline">Verified halal restaurants in Chicago - including hidden halal spots that don't advertise it.</p>
+    <p class="stat"><span style="white-space:nowrap">435+ Chicago restaurants verified</span> · <span
+        style="white-space:nowrap">60+ hidden halal finds</span></p>
+    <span class="badge">Launching on the App&nbsp;Store · 2026</span>
+  </section>
+
+  <main>
+    <div class="card">
+      <h2><span class="dot green"></span>Fully Halal</h2>
+      <p>Restaurants where all the food is halal - verified before they ever appear in the app, never just
+        self-reported.</p>
+    </div>
+    <div class="card">
+      <h2><span class="dot orange"></span>Hidden Halal</h2>
+      <p>Steakhouses, BBQ joints, and neighborhood spots that quietly serve halal dishes without advertising it. We find
+        them, verify, and name exactly which dishes are halal.</p>
+    </div>
+
+    <div class="promise">
+      <strong>Our promise:</strong> nothing is marked halal on someone's say-so. Every green or orange status is
+      confirmed by our own research - and when we can't confirm, we tell you that too.
+    </div>
+
+    <section class="support" id="support">
+      <h2>Support &amp; Contact</h2>
+      <p>Questions about a listing or the app?<br>
+        Email <a href="mailto:support@bismillaheats.com">support@bismillaheats.com</a> - we reply within 2 business
+        days.</p>
+      <p style="margin-top:10px;"><a href="/support.html">Browse the full Support &amp; FAQ page →</a></p>
+      <p class="entity">Bismillah Eats is built and published by APPRODUCTIONS&nbsp;LLC.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p><a href="/support.html">Support</a> · <a href="/privacy.html">Privacy Policy</a></p>
+    <p style="margin-top:8px;">© 2026 APPRODUCTIONS LLC · Chicago, IL</p>
+  </footer>
+</body>
+
+</html>

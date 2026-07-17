@@ -50,7 +50,7 @@ struct PaywallView: View {
                 .foregroundStyle(.hfHalal)
                 .padding(.top, 24)
 
-            Text("HalalFind Premium")
+            Text("Bismillah Eats Premium")
                 .font(.title2)
                 .fontWeight(.bold)
 
@@ -153,7 +153,7 @@ struct PaywallView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
 
-            if let privacyURL = URL(string: "https://www.notion.so/Privacy-Policy-HalalFind-35713a1844b480e3ad83f93f0f361dc9"),
+            if let privacyURL = URL(string: "https://bismillaheats.com/privacy.html"),
                let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
                 HStack(spacing: 6) {
                     Link("Privacy Policy", destination: privacyURL)

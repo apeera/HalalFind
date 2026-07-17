@@ -1,5 +1,11 @@
 # Privacy Policy — HalalFind
 
+> **⚠️ SUPERSEDED (2026-07-13).** The canonical policy now lives at
+> `site/privacy.html`, published at **https://bismillaheats.com/privacy.html**
+> (Bismillah Eats branding, halal-status disclaimer, in-app deletion path,
+> Anthropic/Google processors, support@bismillaheats.com contact).
+> Update THAT file going forward; this draft is kept for history only.
+
 **Last updated:** May 5, 2026  
 **App:** HalalFind
 

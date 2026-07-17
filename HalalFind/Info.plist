@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>HalalFind</string>
+	<string>Bismillah Eats</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,7 +23,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>HalalFind uses your location to find nearby halal restaurants</string>
+	<string>Bismillah Eats uses your location to find nearby halal restaurants</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -18,7 +18,7 @@ struct ContentView: View {
             // job) and the Surprise Me floating button.
             NavigationStack {
                 MapContainerView(showHalalCheck: $showHalalCheck, showSurpriseMe: $showSurpriseMe)
-                    .navigationTitle("HalalFind")
+                    .navigationTitle("Bismillah Eats")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { discoverToolbar }
             }
@@ -32,7 +32,7 @@ struct ContentView: View {
                     showSubmit: $showSubmit,
                     showSurpriseMe: $showSurpriseMe
                 )
-                .navigationTitle("HalalFind")
+                .navigationTitle("Bismillah Eats")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { discoverToolbar }
                 .toolbar {

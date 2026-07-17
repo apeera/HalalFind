@@ -12,7 +12,7 @@ struct AuthSelectionView: View {
                 .font(.system(size: 64))
                 .foregroundStyle(.hfHalal)
 
-            Text("HalalFind")
+            Text("Bismillah Eats")
                 .font(.largeTitle)
                 .fontWeight(.bold)
 

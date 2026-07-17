@@ -38,7 +38,7 @@ private struct WelcomePage: View {
                 .font(.system(size: 96))
                 .foregroundStyle(.hfHalal)
             VStack(spacing: 12) {
-                Text("HalalFind")
+                Text("Bismillah Eats")
                     .font(.largeTitle)
                     .fontWeight(.bold)
                 Text("Discover halal restaurants\nnear you in Chicago")

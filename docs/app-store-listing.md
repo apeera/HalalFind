@@ -1,14 +1,14 @@
-# HalalFind — App Store Listing (ASO)
+# Bismillah Eats — App Store Listing (ASO)
 
 Copy-paste–ready fields for App Store Connect. Character limits noted; counts verified.
 
 ---
 
 ## App Name  (max 30 chars)
-**HalalFind: Halal Restaurants**  — 29 chars
-- Leads with the brand, ends with the #1 keyword ("Halal Restaurants").
+**Bismillah Eats: Halal Verified**  — 30 chars (exactly at limit)
+- Leads with the brand, carries the #1 keyword ("Halal") plus the trust claim ("Verified") — the moat in one word.
 
-*Backup:* `HalalFind – Halal Food Map` (26)
+*Backup:* `Bismillah Eats – Halal Map` (26)
 
 ## Subtitle  (max 30 chars)
 **Hidden zabiha halal near you**  — 28 chars
@@ -36,9 +36,9 @@ zabiha,muslim,halal food,restaurant,near me,finder,chicago,ramadan,iftar,steak,w
 
 **Find halal food nobody else lists.**
 
-HalalFind is the halal restaurant map built for Chicago Muslims — and it goes further than any other app. We surface **hidden halal**: the downtown steakhouse with halal-sourced cuts, the burger joint using zabiha beef, the spots that *are* halal but never advertise it. Every listing is verified before it goes live.
+Bismillah Eats is the halal restaurant map built for Chicago Muslims — and it goes further than any other app. We surface **hidden halal**: the downtown steakhouse with halal-sourced cuts, the burger joint using zabiha beef, the spots that *are* halal but never advertise it. Every listing is verified before it goes live.
 
-**WHY HALALFIND IS DIFFERENT**
+**WHY BISMILLAH EATS IS DIFFERENT**
 Other apps only show places that self-identify as halal. We trace the actual food — menus, suppliers, and sources — to find halal options that would otherwise stay invisible. If a place isn't confirmed halal, it doesn't go on the map.
 
 **WHAT YOU GET**
@@ -68,15 +68,15 @@ Made by a Chicago Muslim who got tired of guessing. Eat with confidence.
 ---
 
 ## What's New  (version notes — for 1.0)
-Welcome to HalalFind! 430+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
+Welcome to Bismillah Eats! 430+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it — we verify every tip.
 
 ---
 
 ## App Store Connect metadata
 - **Category:** Food & Drink (Primary). Secondary: Travel
 - **Age rating:** 4+
-- **Privacy Policy URL:** _(host `docs/privacy-policy.html` — e.g. `https://<your-host>/privacy.html`. The Notion link also works as a fallback: https://www.notion.so/Privacy-Policy-HalalFind-35713a1844b480e3ad83f93f0f361dc9)_
-- **Support URL:** _(host `docs/support.html` — e.g. `https://<your-host>/support.html`)_
+- **Privacy Policy URL:** `https://bismillaheats.com/privacy.html` (live, verified 2026-07-16)
+- **Support URL:** `https://bismillaheats.com/support.html` (upload `site/support.html` to the docroot)
 - **Price:** Free (with Premium subscription IAP)
 
 ## Screenshots plan (6.9" iPhone — required, 1320×2868)
