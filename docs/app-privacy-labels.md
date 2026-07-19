@@ -1,9 +1,16 @@
 # App Privacy "Nutrition Labels" — App Store Connect answers
 
 Fill these in App Store Connect → App Privacy. Answers reflect what the app
-ACTUALLY does as of 2026-07-04 (Supabase auth/favorites/submissions, RevenueCat
-subscriptions, find-meal Edge Function, CoreLocation). Update if features change
-— a mismatch between labels and behavior is an App Review rejection risk.
+ACTUALLY does (Supabase auth/favorites/submissions, find-meal Edge Function,
+CoreLocation). Update if features change — a mismatch between labels and
+behavior is an App Review rejection risk.
+
+> **⚠️ v1 LAUNCH MODE (2026-07-17): subscriptions are DEFERRED** —
+> `SubscriptionService.launchFreeMode = true` means RevenueCat is never
+> configured and no purchases are possible. Therefore **Purchase History is
+> NOT collected in v1 — remove it from the published labels** (4 types remain:
+> Precise Location, Email, User ID, Other User Content). Re-add Purchase
+> History when Premium ships and launchFreeMode is flipped off.
 
 ## Top-level question: "Do you or your third-party partners collect data from this app?"
 **YES** (auth, favorites, submissions, purchases).
@@ -71,8 +78,8 @@ In-app Profile → Delete Account calls the `delete-account` Edge Function
 (server-side, JWT-verified). Mention in Review Notes if asked.
 
 ## Review Notes suggestion (paste into App Review Information)
-"Test account not required — the app browses restaurants without sign-in
+"Test account not required - the app browses restaurants without sign-in
 (guest mode). Sign in with Apple / email is only needed for saving favorites
-and submitting tips. Premium subscription unlocks the AI 'Find My Meal'
-feature; all halal status data is free. Location is used only to sort/center
-nearby restaurants."
+and submitting tips. The AI 'Find My Meal' feature is free during launch;
+there are no in-app purchases in this version. Location is used only to
+sort/center nearby restaurants."

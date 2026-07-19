@@ -337,7 +337,14 @@ cd scripts && pip install requests supabase python-dotenv
 python3 import_restaurants.py --reset   # use --reset to truncate first
 ```
 
-### 6. RevenueCat (subscription — code done, dashboard pending)
+### 6. RevenueCat (subscription — DEFERRED for v1 launch, 2026-07-17)
+**v1 ships with `SubscriptionService.launchFreeMode = true`**: RevenueCat is never
+configured, the paywall is unreachable, and Find My Meal is FREE with a
+"Free during launch" tag (user decision — premium waits until it has more than
+one feature, e.g. Popular Items + early access). To ship Premium later: flip the
+flag, swap the key below for the `appl_` production key, do the dashboard wiring
+in this section, and re-add Purchase History to the App Privacy labels.
+
 SDK key is set in `RevenueCatKeys.swift`: `test_zHpddPWgpfKHpyrxih0XnIeDjhj`
 
 Still needed in RC + App Store Connect before paywall shows real products:

@@ -23,7 +23,7 @@ struct FindMyMealView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if subscriptions.isPremium {
+                if subscriptions.isPremium || SubscriptionService.launchFreeMode {
                     premiumContent
                 } else {
                     lockedContent
@@ -48,6 +48,15 @@ struct FindMyMealView: View {
         ScrollView {
             VStack(spacing: 24) {
                 header
+                if SubscriptionService.launchFreeMode {
+                    Text("Free during launch")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.hfHalal)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.hfHalal.opacity(0.1), in: Capsule())
+                }
                 inputSection
                 if let error = aiService.errorMessage {
                     Text(error)

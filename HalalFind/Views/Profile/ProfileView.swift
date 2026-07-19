@@ -62,8 +62,8 @@ struct ProfileView: View {
                 .padding(.vertical, 6)
             }
 
-            // Premium upsell
-            if !subscriptions.isPremium {
+            // Premium upsell — hidden while subscriptions are deferred (launch mode)
+            if !subscriptions.isPremium && !SubscriptionService.launchFreeMode {
                 Section {
                     Button { showPaywall = true } label: {
                         HStack {
