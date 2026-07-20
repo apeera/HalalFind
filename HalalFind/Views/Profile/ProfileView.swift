@@ -88,16 +88,6 @@ struct ProfileView: View {
                 }
             }
 
-            // Navigation
-            Section {
-                NavigationLink {
-                    SavedListView()
-                } label: {
-                    Label("Saved Restaurants", systemImage: "heart.fill")
-                        .foregroundStyle(.red)
-                }
-            }
-
             // Error
             if let error = errorMessage {
                 Section {
@@ -105,9 +95,10 @@ struct ProfileView: View {
                 }
             }
 
-            // Sign out
+            // Sign out — NOT destructive styling: signing out is reversible
+            // (you sign back in). Only Delete Account is red/destructive.
             Section {
-                Button(role: .destructive) {
+                Button {
                     showSignOutConfirm = true
                 } label: {
                     Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
