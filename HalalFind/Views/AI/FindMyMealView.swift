@@ -13,10 +13,13 @@ struct FindMyMealView: View {
     @State private var hasSearched = false
     @FocusState private var queryFocused: Bool
 
+    // No proximity terms ("near me", "within N miles"): Find My Meal has no
+    // location data yet, so promising distance would mislead. Location-aware
+    // ranking is a v2 upgrade. Keep chips about cuisine/type/price/occasion.
     private let suggestions = [
-        "Italian steakhouse near me",
-        "Smash burgers within 2 miles",
-        "Best biryani nearby",
+        "Italian steakhouse",
+        "Smash burgers",
+        "Best biryani in the city",
         "Quick halal lunch under $$",
         "Shawarma, no alcohol",
         "A good family dinner spot"
