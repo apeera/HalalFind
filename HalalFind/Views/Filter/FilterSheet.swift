@@ -65,7 +65,7 @@ struct FilterSheet: View {
                 Section("Cuisine") {
                     Picker("Cuisine", selection: $store.filters.cuisineType) {
                         Text("Any").tag(Optional<String>.none)
-                        ForEach(MockData.cuisineTypes, id: \.self) { cuisine in
+                        ForEach(store.availableCuisines, id: \.self) { cuisine in
                             Text(cuisine).tag(Optional(cuisine))
                         }
                     }

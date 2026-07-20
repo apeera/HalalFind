@@ -58,6 +58,22 @@ final class RestaurantStore {
         allRestaurants.filter { favoriteIDs.contains($0.id) }
     }
 
+    /// Cuisine options for the filter picker, derived from the loaded listings
+    /// instead of a hardcoded list. The static `MockData.cuisineTypes` had drifted
+    /// from the data: 2 of its options matched no restaurant at all (tapping them
+    /// showed an empty screen, reading as a broken app) while 13 real cuisine
+    /// values had no option and so were unreachable. Deriving it makes both
+    /// failures structurally impossible — the filter can only ever offer cuisines
+    /// that some visible restaurant actually has.
+    var availableCuisines: [String] {
+        Set(
+            allRestaurants
+                .compactMap(\.cuisineType)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        ).sorted()
+    }
+
     var activeFilterCount: Int {
         var count = 0
         if filters.halalStatuses != FilterOptions.defaultStatuses { count += 1 }

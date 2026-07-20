@@ -41,6 +41,7 @@
 		A5E0745ED68DA3B73C4B50E0 /* MapClustering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5799F03455F3D2A8A36536E3 /* MapClustering.swift */; };
 		ABA2B00258ECCF31B5894880 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDDF6EDAE95EC1801D9E2B53 /* ContentView.swift */; };
 		AE37864FE38CF9A715F2CC0A /* RevenueCatKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F54DEA6F2EEDE045EFBDBC /* RevenueCatKeys.swift */; };
+		B9203631D235E984E197208B /* CuisineFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 141CFBAE1726188610CA3C6B /* CuisineFilterTests.swift */; };
 		BA38EA7C6E9AA4A01127433E /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6EAEE6D35E9D44086FF657 /* AuthService.swift */; };
 		CBAADE99C59B15A6CF20A70C /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84BFCAA8DC33AE2961B9F6B4 /* Config.swift */; };
 		CDA68446FD609C3CE7ADF8DC /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDB6AA354689B67F8021930 /* SubscriptionService.swift */; };
@@ -71,6 +72,7 @@
 		06A54382E2A06388C6FDF912 /* AuthPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthPromptView.swift; sourceTree = "<group>"; };
 		0E27B0AFB2FB9EBA73323FCB /* ProvenanceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvenanceCard.swift; sourceTree = "<group>"; };
 		0FACCDD906D9E71072C92A21 /* HalalFindTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HalalFindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		141CFBAE1726188610CA3C6B /* CuisineFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CuisineFilterTests.swift; sourceTree = "<group>"; };
 		18EA431BA08AE4A0CDBBC021 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		210F7797F821F7CCE0E95695 /* HalalFind.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HalalFind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		325A0F8CB7D0540F3A78903B /* HalalFind.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalalFind.entitlements; sourceTree = "<group>"; };
@@ -195,6 +197,7 @@
 		3F9AF23FA97CEFC51A8394EF /* HalalFindTests */ = {
 			isa = PBXGroup;
 			children = (
+				141CFBAE1726188610CA3C6B /* CuisineFilterTests.swift */,
 				D73CF62FACAC76B1451A1A09 /* MapClusteringTests.swift */,
 				BCEDACFB9EA5F79259A97CBF /* OpeningHoursTests.swift */,
 				C4FFA6E13E0E09898C91727B /* ThemeTests.swift */,
@@ -474,6 +477,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B9203631D235E984E197208B /* CuisineFilterTests.swift in Sources */,
 				72CFB73D85F646C5E8032036 /* MapClusteringTests.swift in Sources */,
 				0C7BCE0FC6DFA8674175D28F /* OpeningHoursTests.swift in Sources */,
 				2F734D568EC4B9E719202F70 /* ThemeTests.swift in Sources */,
