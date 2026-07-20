@@ -77,9 +77,32 @@ browsing history, search history outside the app, diagnostics/crash data
 In-app Profile → Delete Account calls the `delete-account` Edge Function
 (server-side, JWT-verified). Mention in Review Notes if asked.
 
-## Review Notes suggestion (paste into App Review Information)
-"Test account not required - the app browses restaurants without sign-in
-(guest mode). Sign in with Apple / email is only needed for saving favorites
-and submitting tips. The AI 'Find My Meal' feature is free during launch;
-there are no in-app purchases in this version. Location is used only to
-sort/center nearby restaurants."
+## Review Notes — CURRENT (paste into App Review Information → Notes)
+
+> Updated 2026-07-19 after two changes: Find My Meal now requires sign-in
+> (its Edge Function rejects anonymous callers by design), and email/password
+> sign-in is compiled out of Release builds — **Sign in with Apple is the only
+> sign-in method a reviewer will see.** No demo credentials can be supplied;
+> the reviewer signs in with their own Apple ID, which is supported and
+> expected. Leave "Sign-in required" UNCHECKED: all content is browsable
+> without an account.
+
+```
+No demo account is needed. All restaurant content - the map, list, filters,
+halal statuses, and every restaurant detail page - is fully browsable without
+signing in. Choose "Continue as Guest" on first launch.
+
+A free account is required for three optional features: saving favorites,
+submitting a restaurant tip, and the AI "Find My Meal" search. Sign in with
+Apple is the only sign-in method; a reviewer can use their own Apple ID.
+Find My Meal requires an account because each search calls our server-side
+AI endpoint, which is rate-limited per user to prevent abuse.
+
+Find My Meal is free during launch. This version contains no in-app purchases
+and no subscriptions.
+
+Location is used only to sort and center nearby restaurants; it is never
+stored against a user account.
+
+Account deletion is available in-app at Profile > Delete Account.
+```
