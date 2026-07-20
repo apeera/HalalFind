@@ -19,7 +19,9 @@ struct ProfileView: View {
                 signedInView.navigationTitle("Profile")
 
             case .signedOut, .guest:
-                AuthSelectionView()
+                // No guest button here: the user is already browsing in this
+                // tab, so "Continue as Guest" would be a no-op that looks broken.
+                AuthSelectionView(showGuestOption: false)
                     .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
             }
