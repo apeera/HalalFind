@@ -51,8 +51,13 @@ struct FindMyMealView: View {
                 .environment(subscriptions)
         }
         .sheet(isPresented: $showAuthPrompt) {
-            AuthPromptView()
-                .environment(auth)
+            AuthPromptView(
+                icon: "wand.and.stars",
+                iconColor: .purple,
+                title: "Sign in for Find My Meal",
+                message: "Create a free account to use AI meal search. It keeps searches fair for everyone."
+            )
+            .environment(auth)
         }
     }
 

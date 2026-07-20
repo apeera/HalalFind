@@ -2,6 +2,14 @@ import SwiftUI
 import AuthenticationServices
 
 struct AuthPromptView: View {
+    // Defaults describe the favorites flow (the original caller). Other features
+    // pass their own copy so the prompt always names the thing the user just
+    // tapped — e.g. Find My Meal shouldn't ask them to "Save Your Favorites".
+    var icon: String = "heart.fill"
+    var iconColor: Color = .red
+    var title: String = "Save Your Favorites"
+    var message: String = "Create a free account to save halal spots and sync them across your devices."
+
     @Environment(AuthService.self) private var auth
     @Environment(\.dismiss) private var dismiss
     @State private var showEmail = false
@@ -12,16 +20,16 @@ struct AuthPromptView: View {
             VStack(spacing: 24) {
                 Spacer()
 
-                Image(systemName: "heart.fill")
+                Image(systemName: icon)
                     .font(.system(size: 52))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(iconColor)
 
                 VStack(spacing: 8) {
-                    Text("Save Your Favorites")
+                    Text(title)
                         .font(.title2)
                         .fontWeight(.bold)
 
-                    Text("Create a free account to save halal spots and sync them across your devices.")
+                    Text(message)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
