@@ -3,9 +3,11 @@ import SwiftUI
 struct FindMyMealView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(SubscriptionService.self) private var subscriptions
+    @Environment(AuthService.self) private var auth
     @Environment(\.dismiss) private var dismiss
     @State private var aiService = AIService()
     @State private var showPaywall = false
+    @State private var showAuthPrompt = false
     @State private var query = ""
     @State private var picks: [AIPick] = []
     @State private var hasSearched = false
@@ -23,7 +25,13 @@ struct FindMyMealView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if subscriptions.isPremium || SubscriptionService.launchFreeMode {
+                // Sign-in gate comes FIRST: the find-meal Edge Function rejects
+                // anonymous callers (401) so our Claude key can't become an open
+                // proxy. Without this, a guest would hit "Something went wrong"
+                // on a feature we advertise as free.
+                if !auth.isSignedIn {
+                    signInContent
+                } else if subscriptions.isPremium || SubscriptionService.launchFreeMode {
                     premiumContent
                 } else {
                     lockedContent
@@ -41,6 +49,56 @@ struct FindMyMealView: View {
         .sheet(isPresented: $showPaywall) {
             PaywallView()
                 .environment(subscriptions)
+        }
+        .sheet(isPresented: $showAuthPrompt) {
+            AuthPromptView()
+                .environment(auth)
+        }
+    }
+
+    // Shown to guests. Mirrors the favorites sign-in flow (FavoriteButton) so the
+    // ask is consistent across the app.
+    private var signInContent: some View {
+        VStack(spacing: 24) {
+            Spacer()
+            Image(systemName: "wand.and.stars")
+                .font(.system(size: 52))
+                .foregroundStyle(.purple)
+            VStack(spacing: 8) {
+                Text("Find My Meal")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Text("Describe what you're craving and AI will find the best halal matches for you.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+                Text("Free during launch")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.hfHalal)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.hfHalal.opacity(0.1), in: Capsule())
+                    .padding(.top, 4)
+            }
+            Button {
+                showAuthPrompt = true
+            } label: {
+                Text("Sign in to continue")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.purple, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .padding(.horizontal, 32)
+            Text("A free account keeps AI searches fair for everyone.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+            Spacer()
         }
     }
 
