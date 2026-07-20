@@ -17,7 +17,10 @@ DerivedData/
 # Secrets — never commit
 HalalFind/Config.swift
 HalalFind/Services/AnthropicKeys.swift
-HalalFind/RevenueCatKeys.swift
+# NOTE: Services/RevenueCatKeys.swift is deliberately NOT ignored — it holds the
+# RevenueCat *public SDK* key (test_/appl_/goog_), which ships inside the app
+# binary and is not a secret. A RevenueCat *secret* key (sk_) must never go in
+# that file; it belongs in a Supabase secret, server-side only.
 .env
 *.env.local
 secrets.json

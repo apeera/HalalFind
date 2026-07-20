@@ -467,7 +467,12 @@ Current measured cost: **~$0.145/restaurant** (chain script, Claude two-phase). 
 - [ ] **Pre-fetch + tiered hybrid** — fetch reviews+menu cheaply → Haiku for the easy majority → Sonnet+web_search only for hard/high-value cases (chain-elsewhere, supply-chain). Could drop ~$0.145 → ~$0.06–0.08/restaurant. Not worth the engineering until runs are 1000s of restaurants (full 486 run is only ~$70).
 
 ### ⚙️ Infrastructure
-- [ ] **GitHub remote** — no remote configured yet. Run: `git remote add origin <your-github-repo-url>` then `git push -u origin dev`.
+- [x] **GitHub remote** — DONE 2026-07-19. **Private** repo `apeera/HalalFind`
+  (github.com/apeera/HalalFind). `dev` tracks `origin/dev`; `main` is the default
+  branch and the PR target. Private because the history contains the real Supabase
+  project ref plus business/launch docs. History was scanned before the first push:
+  no keys, no JWTs — only env-var names and `xxx` placeholders. `git push` is now
+  the off-machine backup, so push routinely.
 - [ ] **AI calling pipeline (v2)** — Illinois law is clear: safe if AI discloses identity upfront, no recording, skip cell numbers via carrier lookup. Will need Twilio + GPT-4 + `verified_by = 'ai_call'` flow. Design doc in previous sessions.
 
 ---

@@ -10,6 +10,9 @@ verified against the live app/DB, not assumed.
 Supabase free tier auto-paused the project once already (2026-07-19). A paused
 backend during App Review = Guideline 2.1 rejection.
 
+**Status 2026-07-19 late: AWAKE and verified** (DNS resolved). Re-check anyway —
+the pause can recur any day the project sits idle:
+
 ```bash
 dig +short hatvtyawbbdwsswnduyd.supabase.co     # empty output = PAUSED
 ```
@@ -117,6 +120,7 @@ Leading suspect if it fails: the `ANTHROPIC_API_KEY` secret is unset. Check with
 ## Still open, unrelated to submission
 
 - **bismillaheats.app** — never purchased; still unregistered
-- **No git remote** — the entire project exists only on this Mac
+- ~~No git remote~~ — DONE 2026-07-19: private repo `apeera/HalalFind`, both
+  `dev` and `main` pushed, history verified secret-free. Push after each session.
 - Security backlog: rotate the Anthropic key, restrict the Google Places key,
   the 4 Supabase Auth dashboard toggles + admin MFA
