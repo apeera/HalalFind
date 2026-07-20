@@ -48,18 +48,22 @@ targets:
         # forces 13" iPad screenshots + iPad review. Revisit deliberately later.
         TARGETED_DEVICE_FAMILY: 1
       configs:
-        # xcodegen defaults CODE_SIGN_IDENTITY to the legacy "iPhone Developer"
-        # for BOTH configurations. On Release that breaks Archive: it pins a
-        # *development* identity, so Xcode hunts for an "iOS App Development"
-        # provisioning profile and fails with "No profiles for
-        # 'com.halalapp.halalfind' were found" even with a valid distribution
-        # account signed in. A Release build with CODE_SIGNING_ALLOWED=NO hides
-        # this, so it only surfaces at Archive time. Pin the modern identities
-        # per configuration instead.
+        # Modern identity name for BOTH configs (xcodegen defaults to the legacy
+        # "iPhone Developer"). Under AUTOMATIC signing this must be a
+        # *development* identity even for Release: Xcode signs the archive with
+        # Apple Development and re-signs to Apple Distribution at the
+        # Distribute/Upload step. Pinning "Apple Distribution" here breaks the
+        # build with "conflicting provisioning settings" (tried 2026-07-20).
+        #
+        # Separate gotcha, found the same day: a brand-new team CANNOT generate
+        # any development profile until it has >=1 registered device
+        # ("Your team has no devices from which to generate a provisioning
+        # profile"). Fix is physical, not a build setting: connect an iPhone
+        # once (or add a UDID at developer.apple.com -> Devices), then Try Again.
         Debug:
           CODE_SIGN_IDENTITY: Apple Development
         Release:
-          CODE_SIGN_IDENTITY: Apple Distribution
+          CODE_SIGN_IDENTITY: Apple Development
     entitlements:
       path: HalalFind/HalalFind.entitlements
       properties:
