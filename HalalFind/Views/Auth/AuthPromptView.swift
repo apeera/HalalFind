@@ -54,15 +54,19 @@ struct AuthPromptView: View {
                     .signInWithAppleButtonStyle(.black)
                     .frame(height: 50)
 
+                    // DEBUG-ONLY — see AuthSelectionView for why email sign-in
+                    // doesn't ship (no password-reset flow).
+                    #if DEBUG
                     Button {
                         showEmail = true
                     } label: {
-                        Label("Sign Up with Email", systemImage: "envelope.fill")
+                        Label("Sign Up with Email (debug)", systemImage: "envelope.fill")
                             .frame(maxWidth: .infinity)
                             .frame(height: 50)
                     }
                     .buttonStyle(.bordered)
                     .tint(.primary)
+                    #endif
 
                     if let error = errorMessage {
                         Text(error)

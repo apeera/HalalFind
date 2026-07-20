@@ -36,6 +36,13 @@ struct AuthSelectionView: View {
             .signInWithAppleButtonStyle(.black)
             .frame(height: 50)
 
+            // DEBUG-ONLY email sign-in. Shipped builds are Sign in with Apple
+            // only: there is no password-reset flow, so a forgotten password
+            // would lock a user out of their favorites with no self-service
+            // recovery. Kept for simulator/dev testing, where Sign in with Apple
+            // needs an Apple ID signed into the device. To ship email for real,
+            // build reset (Supabase resetPasswordForEmail + deep link) first.
+            #if DEBUG
             HStack {
                 VStack { Divider() }
                 Text("or")
@@ -48,12 +55,13 @@ struct AuthSelectionView: View {
             Button {
                 showEmail = true
             } label: {
-                Label("Continue with Email", systemImage: "envelope.fill")
+                Label("Continue with Email (debug)", systemImage: "envelope.fill")
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
             }
             .buttonStyle(.bordered)
             .tint(.primary)
+            #endif
 
             if let error = errorMessage {
                 Text(error)
