@@ -24,10 +24,11 @@ Cross-session notes live in the persistent memory folder (machine-local, NOT in 
 Key files: `launch_roadmap.md` (business/App-Store path), `security_rls_fix.md` (security work),
 `project_state.md` (dev status). Any agent with filesystem access can read these directly.
 
-**Business/launch status (as of 2026-06-29):**
-- ✅ LLC active — **APPRODUCTIONS LLC** (IL File #18185091, active 06-08-2026). The app publishes under this entity.
-- ✅ EIN obtained 2026-06-28. ⏳ Next: D-U-N-S number (slow — start first) → business bank account → Apple Developer **Organization** enrollment → App Store submission.
-- App Store blockers still open: real app icon (1024²), App Store Connect listing, TestFlight build, RevenueCat dashboard wiring. (Privacy policy URL = done.)
+**Business/launch status:** live and current in `launch_roadmap.md` (memory).
+Entity = **APPRODUCTIONS LLC** (Team ID `NK4BNT76C5`). As of 2026-07-20 the app is
+**uploaded to App Store Connect** (build 1, arm64); most old blockers cleared. See
+the roadmap file for what's left (screenshots/Review Notes into ASC, Apple sign-in
+issue, Supabase Pro decision).
 
 **Security status (done + verified live):** RLS locked down (clients read-only on restaurants; cross-user data not readable — pen-tested with the anon key); Anthropic key moved server-side into the `find-meal` Edge Function (anon/forged-JWT → 401); community-input length caps; per-user AI rate limit (30/hr) live. **Still open:** rotate the Anthropic key, the 4 Supabase Auth dashboard toggles + admin MFA, restrict the Google Places key, set `REVENUECAT_SECRET_KEY` when RC is wired. Details in `security_rls_fix.md`; SQL in `supabase/*.sql`; deploy in `supabase/functions/find-meal/DEPLOY.md`.
 
@@ -96,13 +97,15 @@ scripts/
   import_csv.py               # Seeds DB from community CSV — no API keys needed
   template.csv                # Blank CSV template for community data entry
   discover_reddit.py          # Searches Reddit for halal mentions → outputs CSV for human review
-  discover_social.py          # TikTok+IG+Facebook halal leads → review CSV. Apify (public). 3 source types: (1) Chicago-halal + general-food hashtags, (2) broad #halal scan KEPT only if also #chicago-tagged, (3) curated creator accounts (TIKTOK_ACCOUNTS/INSTAGRAM_ACCOUNTS — pulled IN ADDITION, not instead). Flags: --no-accounts, --no-broad, --limit N. Audio fallback (Whisper) + --verify (Claude web-check) → needs_call when halal unconfirmable online (the "Pochos" hidden-halal flow)
-  infer_chains.py             # National→local: if a chain is halal elsewhere, check the Chicago branch (web-grounded LLM)
+  discover_social.py          # TikTok+IG+Facebook halal leads → review CSV (Apify, public). Flags needs_call when halal unconfirmable online. See file header for source types + flags.
+  infer_chains.py             # National→local: if a chain is halal elsewhere, verify the Chicago branch (web-grounded LLM)
   infer_menu_supply.py        # Menu supply-chain: trace meat sourcing (e.g. AUS Wagyu) to infer hidden halal (web-grounded LLM)
-  discover_zabihah.py         # Leads-only, facts-only scrape of public Zabihah Chicago listings (legal guardrails baked in — see file header)
-  discover_all.py             # Orchestrator: runs all discovery sources on a cron (--social/--reddit/--reviews/--places; --cron prints crontab)
-  analyze_reviews.py          # Fetches Google Reviews for existing DB restaurants, NLP for hidden halal signals
-  import_firsthand.py         # Batch-import spots the founder confirms IN PERSON. Fill firsthand.csv (name,address,status,halal_dishes,alcohol,cuisine,cert,notes) → geocodes + dedupes → INSERTs new or UPGRADEs a call-list row, all verified_by='manual'. Highest-trust tier, publishes directly (no AI verifier). --apply to write; resumable via firsthand_done.txt
+  discover_zabihah.py         # Leads-only scrape of public Zabihah Chicago listings (legal guardrails in file header)
+  discover_all.py             # Orchestrator: runs all discovery sources on a cron
+  analyze_reviews.py          # Google Reviews NLP for hidden-halal signals on existing DB rows
+  import_firsthand.py         # Batch-import founder's IN-PERSON confirms (firsthand.csv → geocode+dedupe, verified_by='manual', highest trust, publishes directly). --apply to write.
+  enrich_cuisine.py           # Propose cuisine_type for blank rows → review CSV; --apply writes approved rows only (never touches halal_status)
+  build_call_sheet.py         # Consolidate scattered call sheets → CALL_SHEET_CURRENT.csv, fill missing phones via Places (read-only vs DB)
 docs/
   privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
 ```
@@ -306,43 +309,13 @@ index, and RPC — only worth doing as deliberate pre-launch polish).
 
 ---
 
-## Setup Checklist (one-time, in order)
+## Setup Checklist (one-time)
 
-### 1. Supabase
-- [x] Create project at supabase.com
-- [x] Run `supabase/schema.sql` in SQL editor
-- [x] Run `supabase/auth_schema.sql` in SQL editor
-- [x] Copy Project URL + anon key into `HalalFind/Config.swift`
-- [ ] Enable Apple Sign In provider in Supabase Auth settings
-
-### 2. Apple Sign In (for production)
-- [ ] Add Sign in with Apple capability in Xcode (or run `xcodegen generate` — project.yml has entitlement)
-- [ ] Configure Apple Sign In in Supabase Auth → Providers → Apple
-
-### 3. Google Places API (for seeding)
-- [ ] Enable Places API at console.cloud.google.com
-- [ ] Add `GOOGLE_PLACES_API_KEY=xxx` to `scripts/.env`
-
-### 4. Supabase Service Key (for seeding)
-- [ ] Add `SUPABASE_SERVICE_KEY=xxx` and `SUPABASE_URL=xxx` to `scripts/.env`
-
-### 5. Seed the database
-
-**Option A — Community CSV (no API keys needed):**
-```bash
-cd scripts && pip install requests python-dotenv
-python3 import_csv.py template.csv --dry-run   # preview
-python3 import_csv.py your_data.csv            # live import
-python3 import_csv.py --template               # print blank template
-```
-CSV columns: `name, address, halal_status, cuisine_type, halal_dishes, notes, phone, price_range`
-Geocoding is automatic via OpenStreetMap Nominatim (free, no key).
-
-**Option B — Google Places API (bulk automated):**
-```bash
-cd scripts && pip install requests supabase python-dotenv
-python3 import_restaurants.py --reset   # use --reset to truncate first
-```
+**§1–5 DONE** (Supabase project + schema + auth_schema + Config.swift; Apple Sign In
+capability + Supabase Apple provider enabled `apple:true`; Places API key; service key
+in `scripts/.env`; DB seeded, 618 rows). Seeding how-to: `import_csv.py` (community CSV,
+free geocode via Nominatim; columns name,address,halal_status,cuisine_type,halal_dishes,
+notes,phone,price_range) or `import_restaurants.py --reset` (Google Places bulk).
 
 ### 6. RevenueCat (subscription — DEFERRED for v1 launch, 2026-07-17)
 **v1 ships with `SubscriptionService.launchFreeMode = true`**: RevenueCat is never
@@ -372,25 +345,11 @@ return `402 Premium subscription required` on a feature the listing advertises a
 `launchFreeMode = false`. Verified unset (gate open) 2026-07-19.
 
 ### 7. Future: AI Calling Pipeline (v2)
-Goal: Call restaurants to discover/verify hidden halal dishes.
-
-**Legal status (researched 2026): legal in Illinois WITH guardrails — not banned.**
-Illinois is an **ALL-PARTY (two-party) consent** state for recording (720 ILCS 5/14-2),
-NOT one-party as previously noted here. Compliance checklist (build into the pipeline):
-- **Call business LANDLINES only — screen out cell numbers** via Twilio Lookup before
-  dialing. This is the #1 control: TCPA §227(b)(1)(A) makes AI-voice calls to *cell*
-  numbers require consent you won't have. Business landlines are exempt.
-- **Disclose it's an AI in the first sentence** ("automated assistant from Bismillah Eats").
-  Satisfies Illinois HB3021 AI-disclosure law (eff. Jan 1 2026) + defeats the
-  eavesdropping act's "surreptitious" element.
-- **Do NOT record audio** — process live, store only the text fact (`serves_halal: yes`).
-- **Do NOT store voiceprints** — speech-to-text only (Illinois BIPA, $1-5K/violation).
-- **Sell nothing** — keeps calls "informational," not telemarketing.
-- Curated dial list (not random) → not an autodialer under *Facebook v. Duguid*.
-- Get a TCPA attorney to sign off before scaling. (Not legal advice.)
-
-Will need: Twilio (+ Lookup for line-type screening), GPT-4 call analysis,
-`verified_by = 'ai_call'` flow. Fed by `discover_social.py` "needs_call" flags.
+Call restaurants to verify hidden halal. Legal in Illinois WITH guardrails (all-party
+consent state; landlines only via Twilio Lookup, disclose AI upfront, no recording, no
+voiceprints, sell nothing). Full compliance checklist in `ai_calling_legal.md` (memory).
+Will need Twilio + call analysis + `verified_by='ai_call'`, fed by `discover_social.py`
+needs_call flags.
 
 ---
 
@@ -486,133 +445,13 @@ Current measured cost: **~$0.145/restaurant** (chain script, Claude two-phase). 
 
 ---
 
-## Scraper Results — Google Maps List (May 4, 2026)
-
-User shared a Google Maps list of ~57 restaurants with halal options. After filtering closed/invalid entries, 46 remained. Scraped 40 using `scripts/scrape_halal.py` (DuckDuckGo + NLP). Raw results in `scripts/halal_results.csv`.
-
-**Status:** MockData.swift updated (43 restaurants total). Next: import to Supabase via `import_csv.py` once `scripts/.env` has `SUPABASE_SERVICE_KEY`.
-
-### ✅ Confirmed Fully Halal — Add to DB
-These had 78–90% confidence with strong NLP signals (zabiha/certified keywords). Not yet in MockData.
-
-| Restaurant | Notes |
-|-----------|-------|
-| Turquoise Cafe & Restaurant | Turkish/Mediterranean, certified |
-| Serai | Well-known halal spot |
-| Cairo Kebab | Egyptian kebab, halal certified |
-| Star of Siam Chicago | Thai, confirmed halal |
-| Mazala Pizza River North | Halal pizza, River North |
-| FRY CHICKEN N FRIES Niles | Halal fast food, Niles suburb |
-| Wing Snob Chicago | All-halal wings |
-| M'dakhan Chicago | Middle Eastern, halal |
-| SALT burgers fries Chicago | Known halal burger chain |
-| Burger Factory Lombard | Halal burgers, Lombard suburb |
-| Epic Burger Chicago | Halal certified |
-| Bombay Eats Chicago | Indian, no alcohol, halal |
-| Hangry Cluck | Halal chicken (classified partial but likely fully halal) |
-
-Already in MockData (skip): Naf Naf Grill, Chicken Planet Chicago.
-
-### 🟡 Confirmed Partial Halal — Add to DB
-Halal options exist but alcohol is served or kitchen is shared.
-
-| Restaurant | Notes |
-|-----------|-------|
-| Firefly Burger | ~~Halal beef patties, serves alcohol~~ → **CORRECTED: Fully halal, no alcohol** (the "lively bar" on their site is an event space, not a liquor bar — see web verification May 5, 2026) |
-| El Che Steakhouse | Halal steak cuts, Latin, alcohol |
-| Fry the Coop West Town | Halal chicken, serves alcohol |
-| SoJu BBQ Chicago | Korean BBQ with halal options, alcohol |
-| LYRA Restaurant | Greek-Med, halal options, alcohol |
-| Chocolat Uzma | Halal bakery/desserts |
-
-Already in MockData (skip): The Oakville Grill, RPM Steak.
-
-### ❌ False Positives — Do NOT Add
-NLP matched "halal" from nearby listings, not the restaurant itself.
-
-| Restaurant | Why removed |
-|-----------|------------|
-| Sinya Mediterranean | Explicitly listed as "Not Halal" on community sites |
-| Paulie Gee's Wicker Park | Pizza with pork (pork detected, 46% conf) |
-| Frontera Grill | Rick Bayless Mexican — pork/alcohol throughout |
-| Professor Pizza West Town | Pork toppings + alcohol |
-| Qing Xiang Yuan Dumplings | Chinese dumplings, pork-heavy |
-| The Crepe Shop | Pork crepes + alcohol |
-| Copper Fox Gastropub | Bar/gastropub, no halal markers |
-| Carnivale Chicago | Latin fusion, no real halal signal |
-| Taxim | Greek, alcohol, weak signal only |
-
-### ⚠️ Low Confidence — Needs Phone/Yelp Verification
-65% or lower confidence, only weak NLP signals (the word "halal" appeared near them, not about them).
-
-BadaBing Wings Zone, iCafe Chicago, The Gundis Kurdish Kitchen, Brightwok Kitchen, Anna's Thai Kitchen, Cafe 53, Krave Restaurant Bridgeview, SIFR Chicago, Burger MOOvment, Carnivale Chicago.
-
-### ⬜ Not Scraped (timed out or not reached)
-Green Street Smoked Meats (scraper hung on website), Slim's Hamburger, **Tandoor Char House** (likely halal — Indian tandoor), Dog Haus Biergarten (skip — biergarten), **Kapitan** (Filipino — unknown), RPM Steak (already in MockData).
-
-### Scraper Limitations
-- 65% confidence = only the word "halal" appeared in DDG results near the restaurant — NOT a reliable signal
-- 90% confidence = "zabiha", "certified", "100% halal" found in snippets — reliable
-- Negation guard misses URL slugs: "sinya-not-halal" was scored as positive (bug). Always cross-check 65% results manually.
-- DuckDuckGo is the only non-blocked search engine. Yelp/Google block all scrapers.
-
----
-
-## Installed Claude Skills
-
-Global skills in `~/.claude/commands/` available in all sessions:
-
-| Skill | Command | Purpose |
-|-------|---------|---------|
-| **ios-simulator** | `/ios-simulator` | Run, manage, and screenshot iOS Simulator |
-| **stop-slop** | `/stop-slop` | Enforce concise, non-padded responses |
-| **caveman** | `/caveman` | Caveman thinking mode for first-principles design |
-| **caveman-commit** | `/caveman-commit` | Commit with caveman discipline |
-| **caveman-review** | `/caveman-review` | Code review in caveman style |
-| **caveman-compress** | `/caveman-compress` | Compress context like a caveman |
-| **security/second-opinion** | `/security/second-opinion` | Trail of Bits security review |
-| **security/static-analysis** | `/security/static-analysis` | Static analysis for vulnerabilities |
-| **security/differential-review** | `/security/differential-review` | Security diff review |
-| **security/insecure-defaults** | `/security/insecure-defaults` | Flag insecure defaults |
-| **security/supply-chain-audit** | `/security/supply-chain-audit` | Audit package dependencies |
-| **marketing/aso-audit** | `/marketing/aso-audit` | App Store Optimization audit |
-| **marketing/cold-email** | `/marketing/cold-email` | Cold email drafting |
-| **marketing/competitor-profiling** | `/marketing/competitor-profiling` | Competitor research |
-| **seo-machine/article** | `/seo-machine/article` | SEO article writing |
-| **seo-machine/landing-audit** | `/seo-machine/landing-audit` | Landing page SEO audit |
-| **claude-seo suite** (v2.2.0) | `/seo audit <url>` + 30 sub-skills (`seo-audit`, `seo-geo`, `seo-local`, `seo-schema`, `seo-maps`…) | Full parallel-agent SEO audits, AI-search (GEO) optimization, local SEO/GBP, Schema.org — for the marketing site + web presence |
-| **crawl4ai** | `crwl <url> -o md-fit` CLI or Python API (skill: `crawl4ai`) | JS-capable scraping/deep-crawling → LLM-ready markdown; structured extraction — upgrade path for the discovery pipeline scripts |
-| **higgsfield (MCP)** | MCP server `higgsfield` (user scope, `https://mcp.higgsfield.ai/mcp`) — tools via ToolSearch | AI image/video gen (4K images, 15s video): app icon concepts, App Store screenshots/promos, social reels |
-| **superpowers/** | `/superpowers/<name>` | 14 skills: brainstorming, executing-plans, systematic-debugging, test-driven-development, etc. |
-| **ui-ux-pro-max** | `/ui-ux-pro-max/skill` | Design intelligence — SwiftUI stack supported |
-| **context-kit/bump-plugin** | `/context-kit/bump-plugin` | Context Engineering Kit |
-
-**UI/UX Pro Max search** (use directly in terminal):
-```bash
-python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --stack swiftui -n 3
-python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<query>" --design-system
-```
-
-### Agency Agents (184 installed — `~/.claude/agents/`)
-Invoke with `@agent-name` in any Claude Code session. Most relevant for HalalFind:
-
-| Agent | `@` handle | Best for |
-|-------|-----------|---------|
-| Mobile App Builder | `@engineering-mobile-app-builder` | iOS feature planning, architecture |
-| Software Architect | `@engineering-software-architect` | System design, Supabase schema decisions |
-| Code Reviewer | `@engineering-code-reviewer` | PR review, Swift code quality |
-| Frontend Developer | `@engineering-frontend-developer` | SwiftUI patterns, layout |
-| Backend Architect | `@engineering-backend-architect` | Supabase RLS, API design |
-| App Store Optimizer | `@marketing-app-store-optimizer` | ASO copy, keywords, screenshots strategy |
-| Growth Hacker | `@marketing-growth-hacker` | Community launch, viral loops |
-| Content Creator | `@marketing-content-creator` | Social posts, community copy |
-| Reddit Community Builder | `@marketing-reddit-community-builder` | r/chicago, r/islam outreach |
-| Product Manager | `@product-manager` | Feature prioritization, roadmap |
-| Sprint Prioritizer | `@product-sprint-prioritizer` | What to build next |
-| UX Architect | `@design-ux-architect` | User flows, onboarding design |
-| UI Designer | `@design-ui-designer` | Visual design, SwiftUI polish |
-| Reality Checker | `@testing-reality-checker` | Sanity-check plans before building |
-| Senior Developer | `@engineering-senior-developer` | General Swift/iOS code help |
+## Reference moved to memory (2026-07-20, to cut per-turn token cost)
+- **Scraper Results — Google Maps List (May 4, 2026):** the full confirmed/partial/
+  false-positive/low-confidence classification lives in `scraper_results.md` (memory).
+  Mostly acted on already (MockData updated, imports done).
+- **Installed skills, MCP servers, and `@agency-agents`:** `installed_skills_reference.md`
+  (memory). Most-used inline: `/ios-simulator`, `/security/*`, and the UI/UX search
+  `python3 ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<q>" --stack swiftui -n 3`.
 
 ---
 
