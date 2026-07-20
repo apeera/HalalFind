@@ -34,6 +34,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.halalapp.halalfind
+        # APPRODUCTIONS LLC team. Set here (not in Xcode's UI) because
+        # `xcodegen generate` rewrites the project and would drop a UI-set team.
+        DEVELOPMENT_TEAM: NK4BNT76C5
+        CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: 1.0.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: 5.9
