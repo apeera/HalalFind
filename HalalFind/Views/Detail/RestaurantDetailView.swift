@@ -20,8 +20,13 @@ struct RestaurantDetailView: View {
                 // Hero: the restaurant photo when we have one (map stays a tap
                 // away via Directions/address); otherwise the mini map as before.
                 if let photo = restaurant.photoURL, let url = URL(string: photo) {
-                    heroPhoto(url)
+                    // Overlay pattern: a wide photo under plain scaledToFill
+                    // reports a layout width beyond the screen, stretching the
+                    // whole page sideways (title/icons clipped at the edges).
+                    // Color.clear owns the layout; the photo just paints it.
+                    Color.clear
                         .frame(height: 220)
+                        .overlay { heroPhoto(url) }
                         .clipped()
                 } else {
                     mapThumbnail
