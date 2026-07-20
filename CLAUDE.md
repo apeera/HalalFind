@@ -263,6 +263,13 @@ Never use `.easeInOut` with durations above 0.4s. Avoid bouncy animations on des
 ---
 
 ## Auth Architecture
+- **Shipped builds are Sign in with Apple ONLY.** Email/password is compiled out
+  of Release via `#if DEBUG` (AuthSelectionView + AuthPromptView) because there is
+  **no password-reset flow** — a shipped password would be unrecoverable. Email
+  stays in Debug because Sign in with Apple needs an Apple ID signed into the
+  simulator. To ship email for real, build reset first (Supabase
+  `resetPasswordForEmail` + email template + deep-link handling), then remove the
+  `#if DEBUG` guards.
 - `AuthService.State`: `.loading` | `.signedOut` | `.guest` | `.signedIn(User)`
 - Apple Sign In uses nonce (SHA256) via `AuthenticationServices` + Supabase `signInWithIdToken`
 - Guest mode is local only — no Supabase anonymous auth
