@@ -42,6 +42,21 @@ Right now the key works from anywhere — lock it to your usage.
 
 ## 5. RevenueCat secret — ONLY after RC is wired (2 min)
 Activates the server-side premium gate in `find-meal` (dormant until this is set).
+
+> ### 🚨 DO NOT SET THIS WHILE `launchFreeMode = true`
+> `hasPremium()` in `find-meal/index.ts:144` returns `true` **only while
+> `REVENUECAT_SECRET_KEY` is unset**. The moment you set it, the gate goes live and
+> fails closed for anyone without a RevenueCat entitlement — and in launch-free mode
+> **nobody has one**, because the app never configures RevenueCat at all.
+>
+> Result: **every** Find My Meal call returns `402 Premium subscription required`,
+> including App Review's. The app would advertise the feature as "Free during launch"
+> and then refuse every request.
+>
+> Verified unset 2026-07-19, so the gate is correctly open today. Set this only in the
+> same change that flips `SubscriptionService.launchFreeMode = false` and ships real
+> products — never before.
+
 - RevenueCat dashboard → **API Keys** → copy the **Secret key** (v2, server-side — NOT the `appl_` public key).
 - ```bash
   supabase secrets set REVENUECAT_SECRET_KEY=sk_xxx --project-ref hatvtyawbbdwsswnduyd

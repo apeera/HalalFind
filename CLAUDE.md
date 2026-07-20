@@ -362,6 +362,15 @@ Still needed in RC + App Store Connect before paywall shows real products:
 
 Until this is done the paywall shows a spinner — no crash.
 
+**🚨 The one way this bites you early:** do NOT set the `REVENUECAT_SECRET_KEY`
+Supabase secret while `launchFreeMode = true`. `hasPremium()`
+(`find-meal/index.ts:144`) returns `true` only while that secret is unset; setting
+it arms a fail-closed server gate nobody can pass, since launch-free mode never
+configures RevenueCat. Every Find My Meal call — App Review's included — would then
+return `402 Premium subscription required` on a feature the listing advertises as
+"Free during launch". Set that secret only in the same change that flips
+`launchFreeMode = false`. Verified unset (gate open) 2026-07-19.
+
 ### 7. Future: AI Calling Pipeline (v2)
 Goal: Call restaurants to discover/verify hidden halal dishes.
 
