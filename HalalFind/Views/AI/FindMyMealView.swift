@@ -14,12 +14,12 @@ struct FindMyMealView: View {
     @FocusState private var queryFocused: Bool
 
     private let suggestions = [
-        "Something quick and cheap near me",
-        "A nice sit-down spot for a date night",
-        "Spicy food, no alcohol",
-        "Middle Eastern, family-friendly",
-        "Halal burgers under $$",
-        "Something I've never tried before"
+        "Italian steakhouse near me",
+        "Smash burgers within 2 miles",
+        "Best biryani nearby",
+        "Quick halal lunch under $$",
+        "Shawarma, no alcohol",
+        "A good family dinner spot"
     ]
 
     var body: some View {
