@@ -62,6 +62,23 @@ error: No profiles for 'com.halalapp.halalfind' were found
 If it fails on the entitlement: the App ID `com.halalapp.halalfind` has **Sign in
 with Apple** enabled (verified 2026-07-17), so this should be clean.
 
+**The Release build itself is already proven** — built for `generic/platform=iOS`
+(arm64, the same compile path Archive uses) on 2026-07-19: **BUILD SUCCEEDED**. So a
+failure tomorrow is a *signing* failure, not a code failure. Verified on the built
+binary: no `sk-ant-`/`sk_` strings, `AuthenticationServices` linked (Apple button
+present), email auth correctly absent, `CFBundleDisplayName = Bismillah Eats`.
+
+> ### ⚠️ Bumping the build number: edit `Info.plist`, NOT `project.yml`
+> `HalalFind/Info.plist` hardcodes `CFBundleShortVersionString = 1.0` and
+> `CFBundleVersion = 1`. Those **override** `MARKETING_VERSION`/
+> `CURRENT_PROJECT_VERSION` in `project.yml`, which are effectively dead settings.
+>
+> Fine for the first upload. But App Store Connect rejects any re-upload that
+> reuses a build number — so if the first archive fails and you retry, or you ship
+> a second TestFlight build, you must raise `CFBundleVersion` **in Info.plist**
+> (1 → 2 → 3…). Bumping `project.yml` looks right and does nothing, and the
+> rejection message ("bundle version must be higher") won't point you here.
+
 ---
 
 ## Step 3 — The AI end-to-end test (mostly de-risked 2026-07-19 — one layer left)
