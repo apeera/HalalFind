@@ -176,11 +176,12 @@ struct HalalCheckView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                if let cuisine = restaurant.cuisineType {
-                    Text(cuisine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                // Street first so same-name branches (Zazas ×2) read as
+                // distinct locations, not duplicate rows.
+                Text(checkRowSubtitle(restaurant))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer()
@@ -209,4 +210,14 @@ struct HalalCheckView: View {
 #Preview {
     HalalCheckView(onSubmit: {})
         .environment(RestaurantStore())
+}
+
+// Street (before the first comma) + cuisine subtitle for check-sheet rows,
+// so multi-branch chains read as distinct locations instead of duplicates.
+private func checkRowSubtitle(_ r: Restaurant) -> String {
+    let street = r.address
+        .split(separator: ",", maxSplits: 1, omittingEmptySubsequences: true)
+        .first.map { $0.trimmingCharacters(in: .whitespaces) } ?? r.address
+    if let cuisine = r.cuisineType { return "\(street) · \(cuisine)" }
+    return street
 }
