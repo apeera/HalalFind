@@ -212,12 +212,12 @@ struct HalalCheckView: View {
         .environment(RestaurantStore())
 }
 
-// Street (before the first comma) + cuisine subtitle for check-sheet rows,
-// so multi-branch chains read as distinct locations instead of duplicates.
-private func checkRowSubtitle(_ r: Restaurant) -> String {
-    let street = r.address
-        .split(separator: ",", maxSplits: 1, omittingEmptySubsequences: true)
-        .first.map { $0.trimmingCharacters(in: .whitespaces) } ?? r.address
-    if let cuisine = r.cuisineType { return "\(street) · \(cuisine)" }
-    return street
+// Street + cuisine subtitle for check-sheet rows, so multi-branch chains read
+// as distinct locations instead of duplicates. Street logic lives on the model
+// (Restaurant.streetLine) and is shared with RestaurantRowView.
+private func checkRowSubtitle(_ restaurant: Restaurant) -> String {
+    if let cuisine = restaurant.cuisineType {
+        return "\(restaurant.streetLine) · \(cuisine)"
+    }
+    return restaurant.streetLine
 }

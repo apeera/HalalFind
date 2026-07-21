@@ -10,16 +10,8 @@ struct RestaurantRowView: View {
         String(restaurant.name.first ?? "?").uppercased()
     }
 
-    // Street portion only (before the first comma) so multi-branch chains like
-    // Bombay Eats read as distinct locations instead of duplicate listings.
-    // Falls back to the full address when there's no comma.
-    private var street: String {
-        restaurant.address
-            .split(separator: ",", maxSplits: 1, omittingEmptySubsequences: true)
-            .first
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            ?? restaurant.address
-    }
+    // Shared model logic (Restaurant.streetLine) so the check sheet and this
+    // row can't drift apart, and comma-less imports don't leak "IL 60604".
 
     var body: some View {
         HStack(spacing: 14) {
@@ -45,6 +37,9 @@ struct RestaurantRowView: View {
                         .foregroundStyle(statusColor)
                 }
             }
+            // Decorative avatar: without this, VoiceOver reads rows as
+            // "N, Naf Naf Grill…" — the fallback initial is not content.
+            .accessibilityHidden(true)
 
             // Main content
             VStack(alignment: .leading, spacing: 4) {
@@ -53,7 +48,7 @@ struct RestaurantRowView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                Text(street)
+                Text(restaurant.streetLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

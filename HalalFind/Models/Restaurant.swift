@@ -5,6 +5,23 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
     let id: UUID
     var name: String
     var address: String
+
+    /// Street portion of the address for compact rows, so same-name branches
+    /// read as distinct locations. Prefix before the first comma; comma-less
+    /// imports ("229 S Wabash Ave Chicago IL 60604") also get the trailing
+    /// "IL <zip>" and "Chicago" stripped. Suburb names are kept — they help.
+    var streetLine: String {
+        var street = address
+            .split(separator: ",", maxSplits: 1, omittingEmptySubsequences: true)
+            .first.map(String.init) ?? address
+        street = street.replacingOccurrences(
+            of: #"\s+IL\s+\d{5}(-\d{4})?\s*$"#, with: "",
+            options: [.regularExpression, .caseInsensitive])
+        street = street.replacingOccurrences(
+            of: #"\s+Chicago\s*$"#, with: "",
+            options: [.regularExpression, .caseInsensitive])
+        return street.trimmingCharacters(in: .whitespaces)
+    }
     var phone: String?
     var latitude: Double
     var longitude: Double
