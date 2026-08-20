@@ -90,7 +90,9 @@ targets:
         # version (CFBundleShortVersionString) only changes for a user-facing
         # release (1.0 -> 1.1).
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "2"
+        # Build 12 was the one App Review rejected (5.1.1(iv) location
+        # pre-prompt) on 2026-08-20 — the next upload must exceed it.
+        CFBundleVersion: "13"
         NSLocationWhenInUseUsageDescription: "Bismillah Eats uses your location to find nearby halal restaurants"
         # Uses only standard encryption (HTTPS) — skips the export-compliance
         # question on every App Store Connect upload.
