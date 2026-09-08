@@ -26,7 +26,8 @@ final class RestaurantStore {
     }
 
     var filteredRestaurants: [Restaurant] {
-        var results = allRestaurants
+        // Permanently-closed places never surface in discovery (list/map/roulette).
+        var results = Restaurant.openListings(allRestaurants)
 
         if !searchText.isEmpty {
             results = results.filter {

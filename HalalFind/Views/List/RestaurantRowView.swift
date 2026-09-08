@@ -10,6 +10,14 @@ struct RestaurantRowView: View {
         String(restaurant.name.first ?? "?").uppercased()
     }
 
+    /// "Pakistani · $$ · 2301 W Devon Ave" — the street disambiguates chain branches.
+    private var metaLine: String {
+        [restaurant.cuisineType, restaurant.priceRange?.rawValue, restaurant.streetLine]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             // Photo thumbnail when we have one; letter avatar otherwise. The
@@ -42,23 +50,11 @@ struct RestaurantRowView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                HStack(spacing: 6) {
-                    if let cuisine = restaurant.cuisineType {
-                        Text(cuisine)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let price = restaurant.priceRange, restaurant.cuisineType != nil {
-                        Text("·").foregroundStyle(.secondary)
-                        Text(price.rawValue)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    } else if let price = restaurant.priceRange {
-                        Text(price.rawValue)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Text(metaLine)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
 
                 HStack(spacing: 6) {
                     // Status dot + label
@@ -80,7 +76,14 @@ struct RestaurantRowView: View {
                             .foregroundStyle(.hfHidden)
                     }
 
-                    if let hours = restaurant.hours {
+                    if !restaurant.isOpenForBusiness {
+                        // Only reachable from Saved — discovery surfaces filter closed out.
+                        Text("·").foregroundStyle(.secondary).font(.caption)
+                        Text("Permanently closed")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.red)
+                    } else if let hours = restaurant.hours {
                         Text("·").foregroundStyle(.secondary).font(.caption)
                         Text(hours.isOpen() ? "Open" : "Closed")
                             .font(.caption)

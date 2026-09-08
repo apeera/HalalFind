@@ -26,9 +26,30 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
     var hours: OpeningHours? = nil
     var photoURL: String? = nil
     var photoAttribution: String? = nil
+    // Soft "permanently closed" flag set by scripts/refresh_places_details.py
+    // (Google businessStatus). Optional so a DB without the column, an older
+    // cache, or sample data all decode as open. Never changes halal status.
+    var isClosed: Bool? = nil
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    /// Listings that should appear in discovery surfaces (list, map, roulette).
+    /// Closed places stay in the store so Saved can still show them, labeled.
+    var isOpenForBusiness: Bool { isClosed != true }
+
+    static func openListings(_ restaurants: [Restaurant]) -> [Restaurant] {
+        restaurants.filter(\.isOpenForBusiness)
+    }
+
+    /// The street portion of the address ("2301 W Devon Ave"), used on list rows so
+    /// two branches of one chain no longer read as duplicates. Falls back to the
+    /// whole address when there is no comma.
+    var streetLine: String {
+        let first = address.split(separator: ",", maxSplits: 1, omittingEmptySubsequences: true).first
+        let line = (first.map(String.init) ?? address).trimmingCharacters(in: .whitespacesAndNewlines)
+        return line.isEmpty ? address : line
     }
 
     static func == (lhs: Restaurant, rhs: Restaurant) -> Bool { lhs.id == rhs.id }
@@ -49,6 +70,7 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
         case lastVerifiedDate = "last_verified_date"
         case photoURL = "photo_url"
         case photoAttribution = "photo_attribution"
+        case isClosed = "is_closed"
     }
 }
 
