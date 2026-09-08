@@ -13,7 +13,14 @@ final class CuisineListTests: XCTestCase {
     private func makeRestaurant(cuisine: String?) throws -> Restaurant {
         var cuisineField = ""
         if let cuisine {
-            cuisineField = ", \"cuisine_type\": \"\(cuisine)\""
+            // JSON-escape: fixture values deliberately carry \n/\t whitespace,
+            // which is invalid unescaped inside a JSON string literal.
+            let escaped = cuisine
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\n", with: "\\n")
+                .replacingOccurrences(of: "\t", with: "\\t")
+            cuisineField = ", \"cuisine_type\": \"\(escaped)\""
         }
         let json = """
         {

@@ -68,10 +68,12 @@ final class RestaurantStore {
     /// carry, so a live value like "Afghan" is selectable the moment the DB has
     /// it and a cuisine nobody has is never offered. Falls back to the static
     /// list when nothing is loaded yet (previews, first launch, sample data).
-    /// Contains no duplicates — safe for `ForEach(id: \.self)`.
+    /// Contains no duplicates — safe for `ForEach(id: \.self)`. No static
+    /// fallback: MockData.cuisineTypes drifted from the data once already
+    /// (dead options rendered as empty result screens) — an empty picker
+    /// while data loads is the honest state.
     var availableCuisines: [String] {
-        let live = Restaurant.cuisineTypes(in: allRestaurants)
-        return live.isEmpty ? MockData.cuisineTypes : live
+        Restaurant.cuisineTypes(in: allRestaurants)
     }
 
     var favoriteRestaurants: [Restaurant] {
