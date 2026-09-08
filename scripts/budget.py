@@ -96,33 +96,71 @@ def _empty() -> dict:
     return {"cap": DEFAULT_CAP, "run_started": None, "entries": [], "history": []}
 
 
-@contextmanager
-def _locked():
-    """Exclusive lock around a read-modify-write of the ledger file."""
-    path = _ledger_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a+") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        try:
-            fh.seek(0)
-            raw = fh.read()
-            data = json.loads(raw) if raw.strip() else _empty()
-            yield data
-            fh.seek(0)
-            fh.truncate()
-            json.dump(data, fh, indent=1)
-            fh.flush()
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
-
-
-def load() -> dict:
-    path = _ledger_path()
+def _read_file(path: str) -> dict:
     if not os.path.exists(path):
         return _empty()
     with open(path) as fh:
         raw = fh.read()
     return json.loads(raw) if raw.strip() else _empty()
+
+
+@contextmanager
+def _lockfile(shared: bool):
+    """flock on a sidecar .lock file: exclusive for writers, shared for readers.
+    The ledger itself is replaced atomically (tmp + os.replace), so a reader can
+    never observe a half-written file even if it skipped the lock."""
+    path = _ledger_path()
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path + ".lock", "a+") as lk:
+        fcntl.flock(lk, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+@contextmanager
+def _locked():
+    """Exclusive lock around a read-modify-write of the ledger; atomic write."""
+    path = _ledger_path()
+    with _lockfile(shared=False):
+        data = _read_file(path)
+        yield data
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w") as fh:
+            json.dump(data, fh, indent=1)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+
+
+def load() -> dict:
+    with _lockfile(shared=True):
+        return _read_file(_ledger_path())
+
+
+# A spending window auto-expires so a capped weekly run can never leave the ledger
+# "full" and silently starve the daily cron for six days. Any standalone script that
+# touches the ledger after WINDOW_HOURS gets a fresh window at DEFAULT_CAP.
+WINDOW_HOURS = float(os.environ.get("BUDGET_WINDOW_HOURS", "20"))
+
+
+def _window_expired(d: dict) -> bool:
+    rs = d.get("run_started")
+    if not rs:
+        return bool(d.get("entries"))     # entries without a start stamp: stale
+    try:
+        started = datetime.datetime.fromisoformat(rs)
+    except ValueError:
+        return True
+    return (datetime.datetime.now() - started).total_seconds() > WINDOW_HOURS * 3600
+
+
+def _ensure_window() -> dict:
+    d = load()
+    if _window_expired(d):
+        return begin_run(DEFAULT_CAP)
+    return d
 
 
 def begin_run(cap: float | None = None) -> dict:
@@ -143,11 +181,11 @@ def begin_run(cap: float | None = None) -> dict:
 
 
 def cap() -> float:
-    return float(load().get("cap", DEFAULT_CAP))
+    return float(_ensure_window().get("cap", DEFAULT_CAP))
 
 
 def spent(source: str | None = None) -> float:
-    d = load()
+    d = _ensure_window()
     return round(sum(e["usd"] for e in d["entries"] if source is None or e["source"] == source), 4)
 
 
@@ -160,7 +198,10 @@ def fits(usd: float) -> bool:
 
 
 def reserve(source: str, usd: float) -> None:
-    """Pre-flight check for an upcoming paid call. Raises BudgetExceeded if it won't fit."""
+    """Pre-flight check for an upcoming paid call. Raises BudgetExceeded if it won't fit.
+    Check-then-act, not atomic across processes/threads: at the boundary a few callers
+    can pass together and overshoot by up to (workers x unit price). charge() records
+    that overshoot truthfully, and the next reserve() stops everyone."""
     s, c = spent(), cap()
     if s + usd > c + 1e-9:
         raise BudgetExceeded(source, usd, s, c)
@@ -170,6 +211,7 @@ def charge(source: str, usd: float, note: str = "", enforce: bool = True) -> flo
     """Record a spend. Returns the new run total. With enforce=True (default), raises
     BudgetExceeded AFTER recording when the cap is crossed — the overshoot is kept in
     the ledger so the report is truthful."""
+    _ensure_window()
     with _locked() as d:
         d["entries"].append({
             "ts": time.time(),
@@ -190,6 +232,9 @@ def charge_claude(model: str, response_json: dict, note: str = "") -> float:
     inp, out = CLAUDE_PRICES.get(model, (3.0, 15.0))
     ws = (u.get("server_tool_use", {}) or {}).get("web_search_requests", 0) or 0
     usd = (u.get("input_tokens", 0) * inp + u.get("output_tokens", 0) * out) / 1e6
+    # prompt caching (zero today; billed if it is ever enabled): writes 1.25x, reads 0.1x
+    usd += ((u.get("cache_creation_input_tokens", 0) or 0) * inp * 1.25
+            + (u.get("cache_read_input_tokens", 0) or 0) * inp * 0.10) / 1e6
     usd += ws * PRICES["web_search"]
     return charge("claude", usd, note or model, enforce=False)
 

@@ -307,7 +307,8 @@ struct FindMyMealView: View {
         queryFocused = false
         hasSearched = true
         Task {
-            picks = await aiService.findMeals(query: trimmed, restaurants: store.allRestaurants)
+            // Never recommend a permanently-closed place (Saved may still hold one).
+            picks = await aiService.findMeals(query: trimmed, restaurants: Restaurant.openListings(store.allRestaurants))
         }
     }
 }

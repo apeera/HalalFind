@@ -6,7 +6,7 @@ decision logic and the refresh orchestrator's helpers. No network, no keys.
     cd scripts && python3 -m unittest test_pipeline -v
 """
 from __future__ import annotations
-import os, sys, json, tempfile, unittest, datetime
+import os, sys, json, time, tempfile, threading, unittest, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -49,6 +49,47 @@ class BudgetTests(unittest.TestCase):
         budget.charge("apify", 0.35); budget.charge("apify", 0.35)
         budget.replace_source("apify", 0.12)
         self.assertAlmostEqual(budget.spent("apify"), 0.12)
+
+    def test_window_expiry_rolls_a_fresh_window_and_archives(self):
+        # A capped run must never leave the ledger "full" forever: once the window
+        # is older than WINDOW_HOURS the next touch starts a fresh one.
+        self.addCleanup(setattr, budget, "WINDOW_HOURS", budget.WINDOW_HOURS)
+        budget.WINDOW_HOURS = 0.0
+        budget.begin_run(5.0)
+        budget.charge("places", 1.0, enforce=False)
+        time.sleep(0.05)
+        self.assertEqual(budget.spent(), 0.0)
+        self.assertAlmostEqual(budget.load()["history"][-1]["spent"], 1.0)
+
+    def test_concurrent_readers_and_writers_never_corrupt_the_ledger(self):
+        errors = []
+
+        def writer():
+            try:
+                for _ in range(100):
+                    budget.charge("x", 0.001, enforce=False)
+            except Exception as e:                      # noqa: BLE001 — reported below
+                errors.append(e)
+
+        def reader():
+            try:
+                for _ in range(200):
+                    budget.spent()
+            except Exception as e:                      # noqa: BLE001
+                errors.append(e)
+
+        threads = [threading.Thread(target=writer) for _ in range(3)] + \
+                  [threading.Thread(target=reader) for _ in range(3)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [], f"ledger raised under concurrency: {errors[:3]}")
+        self.assertAlmostEqual(budget.spent("x"), 0.3)
+        ledger = budget._ledger_path()
+        leftovers = [f for f in os.listdir(os.path.dirname(ledger))
+                     if f.startswith(os.path.basename(ledger)) and f.endswith(".tmp")]
+        self.assertEqual(leftovers, [], "atomic write left a .tmp file behind")
 
     def test_begin_run_archives_history(self):
         budget.charge("places", 0.2)
@@ -136,7 +177,8 @@ class RefreshOrchestratorTests(unittest.TestCase):
         small = self.rd.estimate("details", {"published": 100}, 30)
         big = self.rd.estimate("details", {"published": 600}, 30)
         self.assertGreater(big, small)
-        self.assertAlmostEqual(big, 600 * budget.PRICES["places_details_pro"])
+        # hours/website/phone are Enterprise-SKU fields
+        self.assertAlmostEqual(big, 600 * budget.PRICES["places_details_enterprise"])
 
     def test_verify_command_uses_last_pull_date(self):
         cmds = self.rd.commands("verify", 30, datetime.date(2026, 7, 19))
@@ -292,7 +334,10 @@ class StaleReverifyTests(unittest.TestCase):
         action, patch, call, up = self.rs.decide(self.row(halal_status="partial_halal"),
                                                  self.res("call"))
         self.assertEqual(action, "keep-call")
-        self.assertEqual(patch, {})                      # not hidden — was grounded before
+        # not hidden — was grounded before — but the date IS stamped, otherwise the
+        # row stays stale forever and is re-billed on every run.
+        self.assertNotIn("halal_status", patch)
+        self.assertEqual(patch, {"last_verified_date": self.rs.TODAY})
         self.assertIsNotNone(call)
         self.assertIn("partial_halal", call)
 
@@ -302,6 +347,34 @@ class StaleReverifyTests(unittest.TestCase):
         self.assertEqual(action, "downgrade-unverified")
         self.assertEqual(patch["halal_status"], "unverified")
         self.assertIsNotNone(call)
+
+    # 4b. human-written notes are user-facing text — a re-verify stamp is PREPENDED
+    HUMAN = "Only the Halal Crispy Chicken Tenders are certified; the rest is not."
+
+    def test_downgrade_partial_preserves_prior_notes(self):
+        _, patch, _, _ = self.rs.decide(self.row(notes=self.HUMAN),
+                                        self.res("partial_halal", halal_item="halal ribeye"))
+        self.assertIn(self.HUMAN, patch["notes"])
+        self.assertTrue(patch["notes"].startswith("Re-verified"))
+        self.assertIn("\n", patch["notes"])
+
+    def test_downgrade_unverified_preserves_prior_notes(self):
+        for old, st in (("fully_halal", "call"), ("partial_halal", "reject")):
+            _, patch, _, _ = self.rs.decide(self.row(halal_status=old, notes=self.HUMAN),
+                                            self.res(st))
+            self.assertIn(self.HUMAN, patch["notes"], f"{old}->{st} dropped the human note")
+
+    def test_notes_without_prior_notes_have_no_stray_newline(self):
+        for notes in (None, "", "   "):
+            _, patch, _, _ = self.rs.decide(self.row(notes=notes),
+                                            self.res("partial_halal", halal_item="ribeye"))
+            self.assertNotIn("\n", patch["notes"])
+            self.assertTrue(patch["notes"].startswith("Re-verified"))
+
+    def test_notes_stay_within_the_column_cap(self):
+        _, patch, _, _ = self.rs.decide(self.row(notes="x" * 900),
+                                        self.res("partial_halal", halal_item="ribeye"))
+        self.assertLessEqual(len(patch["notes"]), 500)
 
     # 5. invariants
     def test_alcohol_is_never_touched(self):
@@ -331,6 +404,116 @@ class StaleReverifyTests(unittest.TestCase):
         self.assertEqual(self.rs.LIMIT, 40)
         self.assertEqual(self.rs.WORKERS, 4)
         self.assertFalse(self.rs.APPLY)      # dry-run unless --apply
+
+
+class NewListingVerifyTests(unittest.TestCase):
+    """verify_new_listings' pure/near-pure helpers: the patch bodies it writes and
+    the 'did this write land?' decision that gates the done-file."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.argv = ["verify_new_listings.py"]
+        import verify_new_listings as vn
+        cls.vn = vn
+
+    def row(self, **kw):
+        base = {"id": "r1", "name": "Test Grill", "address": "1 W Chicago Ave",
+                "cuisine_type": "Mediterranean", "halal_dishes": [], "notes": None}
+        base.update(kw)
+        return base
+
+    def res(self, status, **facts):
+        f = {"halal_item": "halal ribeye", "confidence": 0.9, "serves_alcohol": "yes",
+             "cuisine": "Mediterranean", "source": "http://x"}
+        f.update(facts)
+        return {"status": status, "why": "grounded on the menu", "facts": f}
+
+    HUMAN = "Only the Halal Crispy Chicken Tenders are certified; the rest is not."
+
+    # ── notes are merged, never replaced ────────────────────────────────────
+    def test_publish_patch_preserves_prior_notes(self):
+        patch = self.vn.publish_patch(self.row(notes=self.HUMAN), self.res("partial_halal"))
+        self.assertIn(self.HUMAN, patch["notes"])
+        self.assertTrue(patch["notes"].startswith("Web-verified"))
+        self.assertIn("\n", patch["notes"])
+
+    def test_publish_patch_without_prior_notes_is_just_the_stamp(self):
+        for notes in (None, "", "  "):
+            patch = self.vn.publish_patch(self.row(notes=notes), self.res("fully_halal"))
+            self.assertNotIn("\n", patch["notes"])
+            self.assertTrue(patch["notes"].startswith("Web-verified"))
+
+    def test_publish_patch_notes_stay_within_the_column_cap(self):
+        patch = self.vn.publish_patch(self.row(notes="x" * 900), self.res("fully_halal"))
+        self.assertLessEqual(len(patch["notes"]), 500)
+
+    def test_publish_patch_still_records_the_named_dish(self):
+        patch = self.vn.publish_patch(self.row(halal_dishes=["existing"]),
+                                      self.res("partial_halal", halal_item="halal ribeye"))
+        self.assertEqual(patch["halal_dishes"], ["existing", "halal ribeye"])
+        self.assertEqual(patch["halal_status"], "partial_halal")
+        self.assertEqual(patch["last_verified_date"], self.vn.TODAY)
+
+    def test_note_patch_preserves_prior_notes(self):
+        patch = self.vn.note_patch(self.row(notes=self.HUMAN), "Call list today: unclear")
+        self.assertTrue(patch["notes"].startswith("Call list today"))
+        self.assertIn(self.HUMAN, patch["notes"])
+        self.assertEqual(list(patch), ["notes"])
+
+    # ── the done-file gate: each write reports whether it landed ────────────
+    def test_patch_row_reports_success_and_failure(self):
+        class Resp:
+            def __init__(self, code): self.status_code, self.text = code, "boom"
+        calls, real = [], self.vn.requests.patch
+        self.addCleanup(setattr, self.vn.requests, "patch", real)
+        self.vn.requests.patch = lambda url, **kw: (calls.append(url), Resp(codes.pop(0)))[1]
+
+        stats = {"failed": 0}
+        codes = [204]
+        self.assertTrue(self.vn.patch_row("r1", {"notes": "n"}, stats))
+        self.assertEqual(stats["failed"], 0)
+        codes = [400]
+        self.assertFalse(self.vn.patch_row("r1", {"notes": "n"}, stats))
+        self.assertEqual(stats["failed"], 1)
+
+    def test_patch_row_treats_a_network_error_as_failure(self):
+        real = self.vn.requests.patch
+        self.addCleanup(setattr, self.vn.requests, "patch", real)
+
+        def boom(*a, **k):
+            raise self.vn.requests.RequestException("timeout")
+        self.vn.requests.patch = boom
+        stats = {"failed": 0}
+        self.assertFalse(self.vn.patch_row("r1", {"notes": "n"}, stats))
+        self.assertEqual(stats["failed"], 1)
+
+    # ── known_not_halal.csv is real CSV, not a hand-built f-string ──────────
+    def test_known_not_append_survives_a_quoted_name(self):
+        import csv as _csv
+        path = os.path.join(tempfile.mkdtemp(), "known_not_halal.csv")
+        real = self.vn.KNOWN
+        self.addCleanup(setattr, self.vn, "KNOWN", real)
+        self.vn.KNOWN = path
+
+        stats = {"failed": 0}
+        nasty = 'Joe\'s "Best" Grill, Inc.'
+        self.assertTrue(self.vn.append_known_not(nasty, "1 W Chicago Ave, Chicago, IL",
+                                                 'pork-centric, "no halal" per owner', stats))
+        self.assertTrue(self.vn.append_known_not("Second Place", "2 N State St", "reason", stats))
+        rows = list(_csv.DictReader(open(path)))
+        self.assertEqual([r["name"] for r in rows], [nasty, "Second Place"])
+        self.assertEqual(rows[0]["address"], "1 W Chicago Ave, Chicago, IL")
+        self.assertEqual(rows[0]["confirmed_by"], "web_verify")
+        self.assertEqual(rows[0]["date"], self.vn.TODAY)
+        # and the file it writes is the one load_known_not() reads back
+        self.assertIn(self.vn.nn(nasty), self.vn.load_known_not())
+
+    def test_known_not_append_matches_the_existing_file_header(self):
+        shipped = os.path.join(HERE, "known_not_halal.csv")
+        if not os.path.exists(shipped):
+            self.skipTest("known_not_halal.csv not present")
+        header = open(shipped).readline().strip()
+        self.assertEqual(header, "name,address,reason,confirmed_by,date")
 
 
 if __name__ == "__main__":

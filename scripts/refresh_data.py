@@ -215,10 +215,13 @@ def detect_last_pull(stats: dict) -> tuple[datetime.date | None, list[str]]:
                 add(f"DB {key}", datetime.date.fromisoformat(v[:10]))
             except ValueError:
                 pass
+    if cands:
+        return max(cands), evidence
+    # Fallback ONLY: a commit is not a data pull, so it never competes with real evidence.
     try:
         out = subprocess.run(["git", "log", "-1", "--format=%cs"], cwd=HERE, capture_output=True, text=True, timeout=10)
         if out.returncode == 0 and out.stdout.strip():
-            add("git last commit", datetime.date.fromisoformat(out.stdout.strip()))
+            add("git last commit (fallback)", datetime.date.fromisoformat(out.stdout.strip()))
     except Exception:
         pass
     return (max(cands) if cands else None), evidence
@@ -229,7 +232,7 @@ def detect_last_pull(stats: dict) -> tuple[datetime.date | None, list[str]]:
 def estimate(step: str, stats: dict, since_days: int) -> float:
     pub = stats.get("published") or 600
     if step == "details":
-        return pub * budget.PRICES["places_details_pro"]
+        return pub * budget.PRICES["places_details_enterprise"]   # hours/website/phone = Enterprise SKU
     if step == "social":
         actor_runs = 12                                     # tags + accounts + broad, TikTok+IG
         leads = max(3, since_days // 4)                     # rough: one new reel-lead per 4 days
@@ -280,8 +283,13 @@ def run_cmd(cmd: list[str], report_lines: list[str]) -> int:
     """Stream a subprocess to the console AND capture its tail for the report."""
     log("$ " + " ".join(cmd))
     tail = []
-    p = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                         env={**os.environ, "PYTHONUNBUFFERED": "1"})
+    try:
+        p = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             env={**os.environ, "PYTHONUNBUFFERED": "1"})
+    except OSError as e:   # script missing/renamed — report it, don't lose the run
+        log(f"!! could not start {cmd[1] if len(cmd) > 1 else cmd}: {e}")
+        report_lines.append(f"\n- ❌ could not start `{' '.join(os.path.basename(c) for c in cmd)}`: {e}\n")
+        return 127
     for line in p.stdout:
         sys.stdout.write("    " + line); sys.stdout.flush()
         tail.append(line.rstrip()); tail = tail[-25:]
@@ -371,6 +379,25 @@ def main():
     budget.begin_run(args.budget)
     rep.append("\n## Execution\n")
     apify_before = budget.apify_usage_usd(ENV["APIFY_TOKEN"]) if ENV["APIFY_TOKEN"] else None
+    try:
+        run_steps(plan, stats, since_days, last_pull, args, rep, apify_before)
+    except BaseException as e:   # KeyboardInterrupt included: the report must survive
+        rep.append(f"\n**Run interrupted: {type(e).__name__}: {e}**\n")
+        log(f"INTERRUPTED: {type(e).__name__}: {e}")
+        raise
+    finally:
+        summ = budget.format_summary()
+        rep.append("\n## Spend\n\n```\n" + summ + "\n```\n")
+        rep.append("## Next\n\n- Review `call_sheet_new.csv` / `call_sheet_reel.csv` / `call_sheet_stale.csv` (phone confirmations → import_firsthand.py)\n"
+                   "- Review `places_refresh_<date>.csv` rows marked place-id-gone(review)\n"
+                   "- Re-run `refresh_data.py` any time: every step resumes where it stopped.")
+        open(REPORT, "w").write("\n".join(rep))
+    print("\n" + summ)
+    log(f"=== refresh_data done — {summ.splitlines()[0]} — report {REPORT}")
+    print(f"\nreport: {REPORT}")
+
+
+def run_steps(plan, stats, since_days, last_pull, args, rep, apify_before):
     for s in plan:
         missing = [k for k in NEEDS[s] if not ENV[k]]
         if missing:
@@ -384,23 +411,16 @@ def main():
         for cmd in commands(s, since_days, last_pull, args.stale_days):
             rcs.append(run_cmd(cmd, rep))
         if s == "social" and apify_before:
+            # Apify's usage counter lags actor completion. Only reconcile when it moved,
+            # and never DOWN below our estimate — a lagging delta must not free budget.
             after = budget.apify_usage_usd(ENV["APIFY_TOKEN"])
-            if after and after["used"] >= apify_before["used"]:
-                budget.replace_source("apify", after["used"] - apify_before["used"], "Apify billed delta")
+            delta = (after["used"] - apify_before["used"]) if after else 0.0
+            if delta > 0:
+                budget.replace_source("apify", max(delta, budget.spent("apify")), "Apify billed delta")
         spent_now = budget.spent()
         rep.insert(len(rep) - len(rcs), f"- {'✅' if all(rc == 0 for rc in rcs) else '⚠️'} **{s}** "
                    f"exit {rcs} in {time.time() - t0:.0f}s — ledger ${spent_now:.2f}")
         log(f"step {s} done: exit {rcs}, ledger ${spent_now:.2f}")
-
-    summ = budget.format_summary()
-    print("\n" + summ)
-    rep.append("\n## Spend\n\n```\n" + summ + "\n```\n")
-    rep.append("## Next\n\n- Review `call_sheet_new.csv` / `call_sheet_reel.csv` (phone confirmations → import_firsthand.py)\n"
-               "- Review `places_refresh_<date>.csv` rows marked place-id-gone(review)\n"
-               "- Re-run `refresh_data.py` any time: every step resumes where it stopped.")
-    open(REPORT, "w").write("\n".join(rep))
-    log(f"=== refresh_data done — {summ.splitlines()[0]} — report {REPORT}")
-    print(f"\nreport: {REPORT}")
 
 
 if __name__ == "__main__":

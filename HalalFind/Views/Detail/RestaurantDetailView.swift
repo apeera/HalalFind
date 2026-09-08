@@ -413,7 +413,8 @@ private extension RestaurantDetailView {
                     .font(.subheadline)
             }
 
-            if let hours = restaurant.hours {
+            // A permanently-closed place must not read "Open now" from its last schedule.
+            if restaurant.isOpenForBusiness, let hours = restaurant.hours {
                 Divider().padding(.leading, 44)
                 hoursRow(hours)
             }

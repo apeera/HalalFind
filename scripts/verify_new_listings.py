@@ -76,6 +76,12 @@ def fetch_candidates() -> list:
     return r.json()
 
 
+def merge_notes(row: dict, line: str) -> str:
+    """New stamp on top, any human-written explanation KEPT below it.
+    (Hidden-halal notes are user-facing text — never overwrite them.)"""
+    return "\n".join(x for x in [line, (row.get("notes") or "").strip()] if x)[:500]
+
+
 def publish_patch(row: dict, res: dict) -> dict:
     facts = res.get("facts") or {}
     item = (facts.get("halal_item") or "").strip()
@@ -91,8 +97,8 @@ def publish_patch(row: dict, res: dict) -> dict:
         "confidence_score": min(max(float(facts.get("confidence") or 0.8), 0.0), 1.0),
         "halal_dishes": dishes,
         "last_verified_date": TODAY,
-        "notes": f"Web-verified {TODAY} (v3 grounded): {res.get('why', '')[:160]}"
-                 + (f" src={facts.get('source')}" if facts.get("source") else ""),
+        "notes": merge_notes(row, f"Web-verified {TODAY} (v3 grounded): {res.get('why', '')[:160]}"
+                             + (f" src={facts.get('source')}" if facts.get("source") else "")),
     }
     if alc in ("yes", "no"):
         patch["alcohol_served"] = alc == "yes"
@@ -101,8 +107,59 @@ def publish_patch(row: dict, res: dict) -> dict:
     return patch
 
 
-def note_patch(text: str) -> dict:
-    return {"notes": text[:500]}
+def note_patch(row: dict, text: str) -> dict:
+    return {"notes": merge_notes(row, text)}
+
+
+# ── writes: each returns True only if it actually landed ─────────────────────
+
+def patch_row(row_id: str, patch: dict, stats: dict) -> bool:
+    """PATCH one row. False (and stats['failed']) when it did not land, so the
+    caller leaves the row OUT of the done-file and it is retried next run."""
+    try:
+        pr = requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row_id}", headers=HW,
+                            json=patch, timeout=25)
+    except requests.RequestException as e:
+        stats["failed"] += 1
+        print(f"    !! patch error: {type(e).__name__}: {e} — will retry next run")
+        return False
+    if pr.status_code not in (200, 204):
+        stats["failed"] += 1
+        print(f"    !! patch {pr.status_code}: {pr.text[:120]} — will retry next run")
+        return False
+    return True
+
+
+def append_known_not(name: str, addr: str, reason: str, stats: dict) -> bool:
+    """Append to known_not_halal.csv with csv.writer (a name containing a quote
+    must not corrupt the file — load_known_not parses it back)."""
+    try:
+        newf = not os.path.exists(KNOWN) or os.path.getsize(KNOWN) == 0
+        with open(KNOWN, "a", newline="") as f:
+            w = csv.writer(f)
+            if newf:
+                w.writerow(["name", "address", "reason", "confirmed_by", "date"])
+            w.writerow([name, addr, reason, "web_verify", TODAY])
+        return True
+    except OSError as e:
+        stats["failed"] += 1
+        print(f"    !! known_not_halal.csv append failed: {e} — will retry next run")
+        return False
+
+
+def append_call(name: str, addr: str, reason: str, stats: dict) -> bool:
+    try:
+        newf = not os.path.exists(CALLS)
+        with open(CALLS, "a", newline="") as f:
+            w = csv.writer(f)
+            if newf:
+                w.writerow(["priority", "name", "address", "reason"])
+            w.writerow(["MED (new listing, web unconfirmed)", name, addr, reason[:160]])
+        return True
+    except OSError as e:
+        stats["failed"] += 1
+        print(f"    !! call_sheet_new.csv append failed: {e} — will retry next run")
+        return False
 
 
 def handle(row: dict, stats: dict, writer):
@@ -122,35 +179,29 @@ def handle(row: dict, stats: dict, writer):
             stats["tooling_fail"] += 1
             print(f"  ?? {name}: no facts (tooling) — will retry next run")
             return   # not marked done
+        ok = False
         if status in ("fully_halal", "partial_halal"):
             stats["published"] += 1
             print(f"  ✅ PUBLISH {status}: {name} — {res.get('why', '')[:80]}")
             if APPLY:
-                pr = requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row['id']}", headers=HW,
-                                    json=publish_patch(row, res), timeout=25)
-                if pr.status_code not in (200, 204):
-                    stats["failed"] += 1; print(f"    !! patch {pr.status_code}: {pr.text[:120]}")
+                ok = patch_row(row["id"], publish_patch(row, res), stats)
         elif status == "reject":
             stats["rejected"] += 1
             print(f"  ❌ NOT halal: {name} — {res.get('why', '')[:80]}")
             if APPLY:
-                with open(KNOWN, "a") as f:
-                    f.write(f'"{name}","{addr}","web-verified not halal {TODAY}: {res.get("why", "")[:80]}",web_verify,{TODAY}\n')
-                requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row['id']}", headers=HW,
-                               json=note_patch(f"Web-verified NOT halal {TODAY}: {res.get('why', '')}"), timeout=25)
+                wrote = append_known_not(
+                    name, addr, f"web-verified not halal {TODAY}: {res.get('why', '')[:80]}", stats)
+                ok = patch_row(row["id"], note_patch(
+                    row, f"Web-verified NOT halal {TODAY}: {res.get('why', '')}"), stats) and wrote
         else:  # call
             stats["call"] += 1
             print(f"  📞 CALL: {name} — {res.get('why', '')[:80]}")
             if APPLY:
-                newf = not os.path.exists(CALLS)
-                with open(CALLS, "a", newline="") as f:
-                    w = csv.writer(f)
-                    if newf:
-                        w.writerow(["priority", "name", "address", "reason"])
-                    w.writerow(["MED (new listing, web unconfirmed)", name, addr, res.get("why", "")[:160]])
-                requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row['id']}", headers=HW,
-                               json=note_patch(f"Call list {TODAY}: {res.get('why', '')}"), timeout=25)
-        if APPLY:
+                wrote = append_call(name, addr, res.get("why", ""), stats)
+                ok = patch_row(row["id"], note_patch(
+                    row, f"Call list {TODAY}: {res.get('why', '')}"), stats) and wrote
+        # done ONLY when the write landed — a paid verdict is never dropped
+        if APPLY and ok:
             with open(DONE, "a") as f:
                 f.write(row["id"] + "\n")
 
@@ -181,11 +232,17 @@ def main():
         writer = csv.writer(fv)
         if newf:
             writer.writerow(["date", "id", "name", "address", "verdict", "why", "halal_item", "source"])
+        futures = []
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:
             for r in todo:
                 if stats.get("budget_stop"):
                     break
-                ex.submit(handle, r, stats, writer)
+                futures.append(ex.submit(handle, r, stats, writer))
+        for fut in futures:                      # an exception in handle() must not vanish
+            e = fut.exception()
+            if e is not None:
+                stats["errors"] = stats.get("errors", 0) + 1
+                print(f"!! worker error: {type(e).__name__}: {str(e)[:160]}")
     print(f"\n{json.dumps(stats)}\nverdicts: {VERDICTS}")
     print(budget.format_summary())
     if stats.get("budget_stop"):

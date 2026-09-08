@@ -32,8 +32,9 @@ next window catches it. So:
     v3 fully_halal   -> KEEP partial (an UPGRADE is only LOGGED to
                         reverify_upgrade_candidates.csv for a human 2nd opinion —
                         never auto-applied; publish-only-KNOWN cuts both ways)
-    v3 call          -> KEEP partial (it was previously grounded — do NOT hide)
-                        but add to call_sheet_stale.csv
+    v3 call          -> KEEP partial (it was previously grounded — do NOT hide),
+                        stamp last_verified_date=today (it WAS checked; without the
+                        stamp the row is re-billed every run) + call_sheet_stale.csv
     v3 reject        -> DOWNGRADE to unverified + call sheet
 
 `alcohol_served` is NEVER touched here — alcohol is a separate attribute from
@@ -86,6 +87,12 @@ def _named_item(facts: dict) -> str:
     return item[:80]
 
 
+def _merge_notes(row: dict, line: str) -> str:
+    """New stamp on top, any human-written explanation KEPT below it.
+    (Hidden-halal notes are user-facing text — never overwrite them.)"""
+    return "\n".join(x for x in [line, (row.get("notes") or "").strip()] if x)[:500]
+
+
 def decide(row: dict, res: dict) -> tuple[str, dict, str | None, bool]:
     """PURE: (action, patch, call_reason|None, upgrade_candidate).
 
@@ -118,12 +125,14 @@ def decide(row: dict, res: dict) -> tuple[str, dict, str | None, bool]:
                 "halal_status": "partial_halal",
                 "halal_dishes": dishes,
                 "last_verified_date": TODAY,
-                "notes": f"Re-verified {TODAY} (v3, stale >{DAYS}d): fully_halal -> partial_halal. {why}"[:500],
+                "notes": _merge_notes(
+                    row, f"Re-verified {TODAY} (v3, stale >{DAYS}d): fully_halal -> partial_halal. {why}"),
             }, None, False)
         # call | reject -> hide and put a human on the phone, never delete
         return ("downgrade-unverified", {
             "halal_status": "unverified",
-            "notes": f"Re-verified {TODAY} (v3, stale >{DAYS}d): fully_halal -> unverified pending a call. {why}"[:500],
+            "notes": _merge_notes(
+                row, f"Re-verified {TODAY} (v3, stale >{DAYS}d): fully_halal -> unverified pending a call. {why}"),
         }, f"was fully_halal; v3 {status}: {why}", False)
 
     if old == "partial_halal":
@@ -133,11 +142,15 @@ def decide(row: dict, res: dict) -> tuple[str, dict, str | None, bool]:
             # Upgrades are logged for a human, never auto-applied.
             return "keep-upgrade-candidate", {"last_verified_date": TODAY}, None, True
         if status == "call":
-            # Previously grounded — staying partial is the conservative move.
-            return "keep-call", {}, f"was partial_halal; v3 call: {why}", False
+            # Previously grounded — staying partial is the conservative move. The
+            # status is unchanged; the date records that it WAS re-checked today,
+            # so the row isn't re-billed on every subsequent run.
+            return ("keep-call", {"last_verified_date": TODAY},
+                    f"was partial_halal; v3 call: {why}", False)
         return ("downgrade-unverified", {
             "halal_status": "unverified",
-            "notes": f"Re-verified {TODAY} (v3, stale >{DAYS}d): partial_halal -> unverified pending a call. {why}"[:500],
+            "notes": _merge_notes(
+                row, f"Re-verified {TODAY} (v3, stale >{DAYS}d): partial_halal -> unverified pending a call. {why}"),
         }, f"was partial_halal; v3 reject: {why}", False)
 
     # Not a published row (shouldn't be fetched) — never touch it.
@@ -220,6 +233,7 @@ def _finish(row: dict, res: dict, stats: dict, writer):
     name, addr = row["name"], row.get("address") or ""
     action, patch, call_reason, upgrade = decide(row, res)
     old = row.get("halal_status")
+    # verdict CSV + stats + the log line: shared state, under the lock.
     with _lock:
         writer.writerow([TODAY, row["id"], name, addr, old, res.get("status") or "",
                          action, (res.get("why") or "")[:200], call_reason or "",
@@ -230,22 +244,29 @@ def _finish(row: dict, res: dict, stats: dict, writer):
                 "downgrade-partial": "🟡", "downgrade-unverified": "⬇️"}.get(action, "·")
         print(f"  {icon} {action}: {name} [{old}] — {(res.get('why') or '')[:80]}")
 
-        if APPLY:
-            if patch:
-                pr = requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row['id']}", headers=HW,
-                                    json=patch, timeout=25)
-                if pr.status_code not in (200, 204):
-                    stats["failed"] = stats.get("failed", 0) + 1
-                    print(f"    !! patch {pr.status_code}: {pr.text[:120]}")
-            if call_reason:
-                append_call(name, addr, call_reason, old)
-                stats["call_sheet"] = stats.get("call_sheet", 0) + 1
-            if upgrade:
-                append_upgrade(row, res)
-            # toolfail is deliberately NOT marked done — it retries next run
-            if action != "keep-toolfail":
-                with open(DONE, "a") as f:
-                    f.write(done_key(row) + "\n")
+    if not APPLY:
+        return
+
+    # The network PATCH and the CSV appends (each guarded by its own file open)
+    # happen OUTSIDE the lock — otherwise every worker serialises behind one request.
+    if patch:
+        pr = requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{row['id']}", headers=HW,
+                            json=patch, timeout=25)
+        if pr.status_code not in (200, 204):
+            with _lock:
+                stats["failed"] = stats.get("failed", 0) + 1
+                print(f"    !! patch {pr.status_code}: {pr.text[:120]}")
+    if call_reason:
+        append_call(name, addr, call_reason, old)
+        with _lock:
+            stats["call_sheet"] = stats.get("call_sheet", 0) + 1
+    if upgrade:
+        append_upgrade(row, res)
+    # toolfail is deliberately NOT marked done — it retries next run
+    if action != "keep-toolfail":
+        with _lock:
+            with open(DONE, "a") as f:
+                f.write(done_key(row) + "\n")
 
 
 def main():
@@ -275,11 +296,17 @@ def main():
         if newf:
             writer.writerow(["date", "id", "name", "address", "old_status", "v3_status",
                              "action", "why", "call_reason", "upgrade_candidate"])
+        futures = []
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:
             for r in todo:
                 if stats.get("budget_stop"):
                     break
-                ex.submit(handle, r, stats, writer)
+                futures.append(ex.submit(handle, r, stats, writer))
+        for fut in futures:                      # an exception in handle() must not vanish
+            e = fut.exception()
+            if e is not None:
+                stats["errors"] = stats.get("errors", 0) + 1
+                print(f"!! worker error: {type(e).__name__}: {str(e)[:160]}")
 
     print(f"\n{json.dumps(stats)}\nverdicts: {VERDICTS}")
     if stats.get("call_sheet"):

@@ -108,6 +108,12 @@ struct OpeningHours: Codable, Equatable, Hashable {
     var periods: [Period]
     var weekdayDescriptions: [String]
 
+    // Google Places (New) is proto3 JSON: it omits zero-valued fields, so a Sunday
+    // midnight point can arrive as {"hour": 9} with no `day`/`minute`. Decoding is
+    // lenient (missing → 0) so one odd row can never break decoding of the whole
+    // restaurants array (which would drop every user to cached/sample data).
+    enum PointKeys: String, CodingKey { case day, hour, minute }
+
     /// Open right now? Computed live (a stored boolean would rot). Handles
     /// overnight spans (e.g. Fri 18:00 → Sat 02:00) by mapping every period
     /// onto absolute minutes within the week.
@@ -137,6 +143,15 @@ struct OpeningHours: Codable, Equatable, Hashable {
               let weekday = calendar.dateComponents([.weekday], from: date).weekday else { return nil }
         let mondayFirst = (weekday + 5) % 7   // Sun(1)→6, Mon(2)→0 … Sat(7)→5
         return weekdayDescriptions[mondayFirst]
+    }
+}
+
+extension OpeningHours.Period.Point {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: OpeningHours.PointKeys.self)
+        self.init(day: try c.decodeIfPresent(Int.self, forKey: .day) ?? 0,
+                  hour: try c.decodeIfPresent(Int.self, forKey: .hour) ?? 0,
+                  minute: try c.decodeIfPresent(Int.self, forKey: .minute) ?? 0)
     }
 }
 
