@@ -60,6 +60,7 @@ Steps, in the order they run (value per dollar), with the 7-week estimate:
 | places | Newly-listed Google places → inserted as **unverified** (hidden) | ~$3 |
 | verify | Zero-false-positive verifier on the new unverified rows → publish grounded verdicts only | ~$3 |
 | photos | Hero photo + hours for the new rows | <$1 |
+| stale (opt-in) | `--stale-days 180`: re-verify the 40 oldest published verdicts; downgrades only with grounded evidence, otherwise a phone list | ~$12 |
 
 Every paid call goes through one ledger (`budget.py`), so the cap is enforced
 across steps. When it's hit, the current step stops cleanly and later steps are
@@ -88,7 +89,9 @@ xcodebuild test -scheme HalalFind -destination 'platform=iOS Simulator,name=iPho
 ```
 What v1.0.1 changes: closed restaurants disappear from list/map/roulette (saved ones
 stay, labeled "Permanently closed"); list rows show the street so two branches of a
-chain no longer look like duplicates. The current App Store build is unaffected by the
+chain no longer look like duplicates; the cuisine filter lists the cuisines the
+database actually has (it was a hardcoded list, so the cuisines the refresh fills in
+would not have been selectable). The current App Store build is unaffected by the
 data refresh except that closed places will still show there until users update.
 
 ## Keeping it current
@@ -107,4 +110,9 @@ The daily reel scrape (`daily_discover.sh`) is unchanged and complements it.
 - `budget.py` — shared ledger; hooks in `discover_social.py` (Apify, Claude, Places),
   `verify_halal_v3.py` (Claude), `import_restaurants.py` (Places).
 - `refresh_places_details.py`, `verify_new_listings.py`, `refresh_data.py` — new.
-- Tests: `cd scripts && python3 -m unittest test_pipeline -v` (18 tests, offline).
+- `reverify_stale.py` — opt-in freshness pass (`refresh_data.py --stale-days N`).
+- Every other paid script (photos, websites, reviews, chain/menu inference, dish
+  enrichment) now stops cleanly at the cap too.
+- Tests: `cd scripts && python3 -m unittest test_pipeline -v` (44 tests, offline).
+  Swift: `RestaurantModelTests` + `CuisineListTests` (13 tests) — run in Xcode after
+  `xcodegen generate`.

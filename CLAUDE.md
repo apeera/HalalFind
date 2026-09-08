@@ -107,7 +107,8 @@ scripts/
   budget.py                   # Shared spend ledger (budget_ledger.json) + BudgetExceeded hard stop. Every paid call (Apify, Places, Claude) reserves/charges here so the cap holds ACROSS scripts
   refresh_places_details.py   # One Place Details call per published row: businessStatus → is_closed (soft-hide), fill missing cuisine_type, refresh hours, fill website/phone. Never touches halal_status. Needs supabase/add_is_closed.sql once
   verify_new_listings.py      # verify_halal_v3 on rows created unverified since the last pull → publish ONLY grounded fully/partial; call → call_sheet_new.csv; reject → known_not_halal.csv
-  test_pipeline.py            # Offline unit tests for budget/refresh logic: python3 -m unittest test_pipeline -v
+  reverify_stale.py           # Opt-in freshness pass: re-verify the oldest published verdicts (last_verified_date > N days). Conservative: manual rows skipped, tooling failure keeps, downgrades need grounded evidence, call/reject → call_sheet_stale.csv (never a delete), partial→fully only LOGGED. Run via refresh_data.py --stale-days N
+  test_pipeline.py            # Offline unit tests for budget/refresh/stale logic (44): python3 -m unittest test_pipeline -v
   import_firsthand.py         # Batch-import spots the founder confirms IN PERSON. Fill firsthand.csv (name,address,status,halal_dishes,alcohol,cuisine,cert,notes) → geocodes + dedupes → INSERTs new or UPGRADEs a call-list row, all verified_by='manual'. Highest-trust tier, publishes directly (no AI verifier). --apply to write; resumable via firsthand_done.txt
 docs/
   privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
@@ -454,10 +455,11 @@ One command, hard dollar cap, resumable: `cd scripts && python3 refresh_data.py 
 `python3 refresh_data.py` (default cap $50). Full morning procedure + top-up guidance:
 **`docs/data-refresh-runbook.md`**. Rules that fell out of building it:
 - **Never run `import_restaurants.py` without `--new-only` on the live DB** — the legacy upsert overwrites audited verdicts.
-- Every paid call goes through `budget.py`; new scripts that call Apify/Places/Claude must `reserve()`/`charge()` there.
+- Every paid call goes through `budget.py`; new scripts that call Apify/Places/Claude must `reserve()`/`charge()` there and catch `budget.BudgetExceeded` to stop cleanly (all existing paid scripts do).
+- Stale verdicts: `refresh_data.py --stale-days 180` re-verifies the 40 oldest published rows per run (~$12). Off by default and not in the cron line.
 - Freshness of *facts* (hours, closed, cuisine, website) is separate from freshness of *verdicts*; `refresh_places_details.py` never touches halal fields.
 - [ ] Run `supabase/add_is_closed.sql` once (before the first `refresh_places_details.py --apply`).
-- [ ] Ship v1.0.1 (closed-listing hiding + street on rows) — `xcodegen generate`, bump `MARKETING_VERSION`, archive.
+- [ ] Ship v1.0.1 (closed-listing hiding + street on rows + live cuisine filter) — `xcodegen generate` (new test files), run tests, archive. `project.yml` is already at 1.0.1 build 2.
 - [ ] Add `refresh_data.py --cron` line to the Mac's crontab (weekly, $25 cap).
 
 ### 🟢 Data Quality Improvements
