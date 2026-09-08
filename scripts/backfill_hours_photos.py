@@ -20,6 +20,7 @@ from __future__ import annotations
 import os, sys, json, time, requests
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+import budget   # shared spend ledger + hard cap (see budget.py)
 
 URL, KEY = os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"]
 GK = os.environ["GOOGLE_PLACES_API_KEY"]
@@ -43,6 +44,9 @@ def _retry(fn, tries=3):
 
 
 def find_place_id(name, address):
+    # ID-only field mask -> Text Search Essentials, billed at $0 (recorded for the call count).
+    budget.charge("places", budget.PRICES["places_text_search_id_only"],
+                  f"search-id {name[:36]}", enforce=False)
     r = _retry(lambda: requests.post(
         "https://places.googleapis.com/v1/places:searchText",
         headers={"X-Goog-Api-Key": GK, "X-Goog-FieldMask": "places.id",
@@ -55,18 +59,23 @@ def find_place_id(name, address):
 
 
 def place_details(place_id):
+    budget.reserve("places", budget.PRICES["places_details_pro"])   # hours+photos = Pro SKU
     r = _retry(lambda: requests.get(
         f"https://places.googleapis.com/v1/places/{place_id}",
         headers={"X-Goog-Api-Key": GK,
                  "X-Goog-FieldMask": "regularOpeningHours,photos"}, timeout=30))
+    budget.charge("places", budget.PRICES["places_details_pro"],
+                  f"details {place_id[:20]}", enforce=False)
     return r.json() if r is not None and r.status_code == 200 else None
 
 
 def rehost_photo(row_id, photo):
     """Download one Places photo and upload it to our public bucket."""
+    budget.reserve("places", budget.PRICES["places_photo"])
     media = _retry(lambda: requests.get(
         f"https://places.googleapis.com/v1/{photo['name']}/media",
         params={"key": GK, "maxWidthPx": 800}, timeout=45))
+    budget.charge("places", budget.PRICES["places_photo"], f"photo {row_id}", enforce=False)
     if media is None or media.status_code != 200 or not media.content:
         return None
     path = f"{row_id}.jpg"
@@ -90,15 +99,22 @@ def main():
     print(f"published without hours: {len(todo)}  ({'APPLY' if APPLY else 'DRY-RUN'})")
 
     done = failed = photos = 0
+    stopped = None
     for i, r in enumerate(todo, 1):
-        pid = r.get("google_place_id")
-        if not pid:
-            pid = find_place_id(r["name"], r["address"])
+        try:
+            pid = r.get("google_place_id")
             if not pid:
-                failed += 1
-                print(f"[{i}/{len(todo)}] {r['name'][:36]:36} NO PLACE MATCH")
-                continue
-        det = place_details(pid)
+                pid = find_place_id(r["name"], r["address"])
+                if not pid:
+                    failed += 1
+                    print(f"[{i}/{len(todo)}] {r['name'][:36]:36} NO PLACE MATCH")
+                    continue
+            det = place_details(pid)
+        except budget.BudgetExceeded as e:
+            # Row NOT patched and NOT counted as done — it is picked up by the next funded run.
+            stopped = str(e)
+            print(f"\nBUDGET STOP after {i-1} rows: {e}")
+            break
         if det is None:
             failed += 1
             print(f"[{i}/{len(todo)}] {r['name'][:36]:36} details failed")
@@ -112,7 +128,12 @@ def main():
             }
         pl = det.get("photos") or []
         if pl and not r.get("photo_url") and APPLY:
-            url = rehost_photo(r["id"], pl[0])
+            try:
+                url = rehost_photo(r["id"], pl[0])
+            except budget.BudgetExceeded as e:
+                stopped = str(e)
+                print(f"\nBUDGET STOP after {i-1} rows: {e}")
+                break
             if url:
                 photos += 1
                 body["photo_url"] = url
@@ -131,6 +152,9 @@ def main():
         time.sleep(0.15)  # stay well under Places QPS limits
 
     print(f"\npatched={done} photos={photos} failed={failed}")
+    print(budget.format_summary())
+    if stopped:
+        print(f"stopped early (budget): {stopped}")
 
 
 if __name__ == "__main__":

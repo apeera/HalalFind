@@ -31,6 +31,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import budget   # shared spend ledger + hard cap (see budget.py)
+
 GOOGLE_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY", "")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
@@ -87,7 +89,10 @@ def fetch_google_reviews(place_id: str) -> list[str]:
         "fields": "reviews",
         "key": GOOGLE_API_KEY,
     }
+    budget.reserve("places", budget.PRICES["places_details_enterprise"])   # reviews = Enterprise SKU
     r = requests.get(url, params=params)
+    budget.charge("places", budget.PRICES["places_details_enterprise"],
+                  f"reviews {place_id[:20]}", enforce=False)
     r.raise_for_status()
     result = r.json().get("result", {})
     reviews = result.get("reviews", [])
@@ -173,6 +178,8 @@ def main():
 
     findings = []
     upgraded = 0
+    analyzed = 0
+    budget_stop = None
 
     for i, restaurant in enumerate(restaurants):
         name = restaurant["name"]
@@ -187,6 +194,7 @@ def main():
 
         try:
             reviews = fetch_google_reviews(place_id)
+            analyzed += 1
             time.sleep(0.15)  # stay under rate limit
 
             if not reviews:
@@ -219,6 +227,11 @@ def main():
                     "place_id": place_id,
                 })
 
+        except budget.BudgetExceeded as e:
+            # Nothing was written for this restaurant — it is simply re-analyzed next run.
+            budget_stop = str(e)
+            print(f"\nBUDGET STOP after {analyzed} restaurants: {e}")
+            break
         except Exception as e:
             print(f"— error: {e}")
 
@@ -236,13 +249,17 @@ def main():
         print(f"\nWrote {len(findings)} findings to {OUTPUT_FILE}")
 
     print(f"\nSummary:")
-    print(f"  Restaurants analyzed: {len(restaurants)}")
+    print(f"  Restaurants analyzed: {analyzed} of {len(restaurants)}")
     print(f"  With halal signals: {len(findings)}")
     if do_update:
         print(f"  Status upgrades applied: {upgraded}")
     else:
         print(f"  Potential upgrades: {sum(1 for f in findings if f['suggested_status'] != f['current_status'])}")
         print(f"\nRun with --update to apply changes to Supabase.")
+
+    print(f"\n{budget.format_summary()}")
+    if budget_stop:
+        print(f"stopped early (budget): {budget_stop} — re-run after raising the cap to finish.")
 
 
 if __name__ == "__main__":

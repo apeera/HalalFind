@@ -11,6 +11,11 @@ So for each new reel-halal lead (a reel/caption/audio asserted halal):
     Append to call_sheet_reel.csv so the user can CALL to confirm before it goes live.
 Dedup vs DB, done-file tracked, guarded (no groceries / national chains / known-not-halal /
 banquet halls). Run AFTER the scrape (daily_discover.sh / launchd does this).
+
+BUDGET: this script makes NO metered calls — it only reads/writes Supabase (unmetered)
+and the local CSVs. The paid work (Apify, Places, Claude) already happened upstream in
+discover_social.py and is billed to the shared ledger there, so nothing here hooks
+budget.py and there is no cap to stop at.
 """
 from __future__ import annotations
 import csv, re, os, requests

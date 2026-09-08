@@ -58,6 +58,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import budget   # shared spend ledger + hard cap (see budget.py)
+
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -203,6 +205,7 @@ def record_usage(model, data):
         ws = sum(1 for b in (data or {}).get("content", [])
                  if b.get("type") == "server_tool_use")
     USAGE.append((model, u, ws))
+    budget.charge_claude(model, data, "infer_chains")   # shared cap ledger (never raises)
 
 
 def cost_summary():
@@ -234,6 +237,9 @@ def anthropic_post(payload: dict, max_retries: int = 5) -> dict | None:
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
+    # Reserve the per-call estimate ONCE (not per retry). Raises budget.BudgetExceeded,
+    # which main() catches to end the run cleanly.
+    budget.reserve("claude", 0.15)
     for attempt in range(max_retries):
         try:
             r = requests.post(url, headers=headers, json=payload, timeout=180)
@@ -425,9 +431,10 @@ def main():
     triaged_out = 0
     completed = 0          # restaurants that produced a usable result (for real cost math)
     consecutive_fail = 0   # circuit breaker for network outages
+    budget_stop = None     # set when the shared cap is hit — ends the run cleanly
 
     for bi, (brand_key, locs) in enumerate(brands.items()):
-        if CREDITS_EXHAUSTED:
+        if CREDITS_EXHAUSTED or budget_stop:
             break
         if consecutive_fail >= 5:
             print(f"\n⚠️  Aborting: {consecutive_fail} consecutive failures — network/API "
@@ -438,7 +445,13 @@ def main():
 
         if two_phase:
             print(f"[brand {bi+1}/{len(brands)}] triage: {display} ...", end=" ", flush=True)
-            t = triage_brand(display)
+            try:
+                t = triage_brand(display)
+            except budget.BudgetExceeded as e:
+                # Brand NOT triaged and none of its locations marked done — resumed next run.
+                budget_stop = str(e)
+                print(f"\nBUDGET STOP: {e}")
+                break
             time.sleep(1.5)
             if CREDITS_EXHAUSTED:
                 break
@@ -469,13 +482,19 @@ def main():
             name, address = r["name"], r["address"]
             ctx = f"[{siblings} branches of this brand in our DB]" if siblings > 1 else ""
             print(f"    verify: {name} {ctx}...", end=" ", flush=True)
-            if use_claude:
-                result = verify_location_claude(name, address, r.get("cuisine_type", ""),
-                                                f"This brand has {siblings} branch(es) in our DB." if siblings > 1 else "")
-            elif OPENAI_API_KEY:
-                result = research_openai(name, address, r.get("cuisine_type", ""))
-            else:
-                result = research_gemini(name, address, r.get("cuisine_type", ""))
+            try:
+                if use_claude:
+                    result = verify_location_claude(name, address, r.get("cuisine_type", ""),
+                                                    f"This brand has {siblings} branch(es) in our DB." if siblings > 1 else "")
+                elif OPENAI_API_KEY:
+                    result = research_openai(name, address, r.get("cuisine_type", ""))
+                else:
+                    result = research_gemini(name, address, r.get("cuisine_type", ""))
+            except budget.BudgetExceeded as e:
+                # Location NOT marked done (mark_done is below) — re-verified on the next run.
+                budget_stop = str(e)
+                print(f"\nBUDGET STOP: {e}")
+                break
             time.sleep(2)
             if CREDITS_EXHAUSTED:
                 break
@@ -502,7 +521,10 @@ def main():
           f"(appended; {len(load_done_ids())} total restaurants checkpointed).")
     if CREDITS_EXHAUSTED:
         print("Stopped on exhausted credits — top up and re-run the same command to resume.")
+    if budget_stop:
+        print(f"Stopped early (budget): {budget_stop} — re-run after raising the cap to resume.")
     print("Review, set approved=yes on confirmed rows, then import_csv.py")
+    print(budget.format_summary())
 
     # ── Real cost report (per COMPLETED restaurant, not total attempted) ──
     if USAGE:
