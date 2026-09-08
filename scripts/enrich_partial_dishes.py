@@ -20,6 +20,7 @@ from datetime import date
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 import verify_halal_v3 as v3
+import budget   # shared spend ledger + hard cap (v3.verify reserves/charges internally)
 
 URL, KEY = os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"]
 HR = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
@@ -57,11 +58,28 @@ def main():
                         timeout=30).json()
     todo = [r for r in rows if not (r.get("halal_dishes") or [])
             and STAMP not in (r.get("notes") or "")]
-    print(f"dish-less partials to enrich: {len(todo)}  ({'APPLY' if APPLY else 'DRY-RUN'})")
+    est = len(todo) * budget.V3_VERIFY_EST
+    affordable = int(budget.remaining() // budget.V3_VERIFY_EST) if budget.V3_VERIFY_EST else len(todo)
+    print(f"dish-less partials to enrich: {len(todo)}  est ≤${est:.2f} | budget allows ~{affordable} "
+          f"({'APPLY' if APPLY else 'DRY-RUN'})")
+    if affordable < len(todo):
+        print(f"  trimming to {affordable} rows to respect the cap (rest next run)")
+        todo = todo[:max(affordable, 0)]
+    if not todo:
+        print("nothing to enrich (no rows, or no budget left)")
+        print(budget.format_summary())
+        return
 
     enriched = called = upgrades = 0
+    budget_stop = None
     for i, r in enumerate(todo, 1):
-        res = v3.verify(r["name"], r.get("address", ""))
+        try:
+            res = v3.verify(r["name"], r.get("address", ""))
+        except budget.BudgetExceeded as e:
+            # Row untouched: no note stamp written, so the next funded run re-enriches it.
+            budget_stop = str(e)
+            print(f"\nBUDGET STOP after {i-1} rows: {e}")
+            break
         facts = res.get("facts") or {}
         dishes = dishes_from(facts.get("halal_item"))
         verdict = res["status"]
@@ -95,6 +113,9 @@ def main():
 
     print(f"\nenriched={enriched}  call-sheet={called}  upgrade-candidates={upgrades}")
     print(f"call sheet: scripts/{CALLS} | upgrade candidates: scripts/{UPGRADES}")
+    print(budget.format_summary())
+    if budget_stop:
+        print(f"stopped early (budget): {budget_stop}")
 
 
 if __name__ == "__main__":

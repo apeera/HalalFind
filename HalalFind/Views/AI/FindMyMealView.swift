@@ -13,13 +13,16 @@ struct FindMyMealView: View {
     @State private var hasSearched = false
     @FocusState private var queryFocused: Bool
 
+    // No proximity terms ("near me", "within N miles"): Find My Meal has no
+    // location data yet, so promising distance would mislead. Location-aware
+    // ranking is a v2 upgrade. Keep chips about cuisine/type/price/occasion.
     private let suggestions = [
-        "Something quick and cheap near me",
-        "A nice sit-down spot for a date night",
-        "Spicy food, no alcohol",
-        "Middle Eastern, family-friendly",
-        "Halal burgers under $$",
-        "Something I've never tried before"
+        "Italian steakhouse",
+        "Smash burgers",
+        "Best biryani in the city",
+        "Quick halal lunch under $$",
+        "Shawarma, no alcohol",
+        "A good family dinner spot"
     ]
 
     var body: some View {
@@ -307,7 +310,8 @@ struct FindMyMealView: View {
         queryFocused = false
         hasSearched = true
         Task {
-            picks = await aiService.findMeals(query: trimmed, restaurants: store.allRestaurants)
+            // Never recommend a permanently-closed place (Saved may still hold one).
+            picks = await aiService.findMeals(query: trimmed, restaurants: Restaurant.openListings(store.allRestaurants))
         }
     }
 }

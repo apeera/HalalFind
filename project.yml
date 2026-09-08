@@ -38,8 +38,8 @@ targets:
         # `xcodegen generate` rewrites the project and would drop a UI-set team.
         DEVELOPMENT_TEAM: NK4BNT76C5
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 1.0.1
+        CURRENT_PROJECT_VERSION: 14
         SWIFT_VERSION: 5.9
         INFOPLIST_FILE: HalalFind/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -47,6 +47,23 @@ targets:
         # iPhone-only for v1: the UI is untested on iPad, and a universal app
         # forces 13" iPad screenshots + iPad review. Revisit deliberately later.
         TARGETED_DEVICE_FAMILY: 1
+      configs:
+        # Modern identity name for BOTH configs (xcodegen defaults to the legacy
+        # "iPhone Developer"). Under AUTOMATIC signing this must be a
+        # *development* identity even for Release: Xcode signs the archive with
+        # Apple Development and re-signs to Apple Distribution at the
+        # Distribute/Upload step. Pinning "Apple Distribution" here breaks the
+        # build with "conflicting provisioning settings" (tried 2026-07-20).
+        #
+        # Separate gotcha, found the same day: a brand-new team CANNOT generate
+        # any development profile until it has >=1 registered device
+        # ("Your team has no devices from which to generate a provisioning
+        # profile"). Fix is physical, not a build setting: connect an iPhone
+        # once (or add a UDID at developer.apple.com -> Devices), then Try Again.
+        Debug:
+          CODE_SIGN_IDENTITY: Apple Development
+        Release:
+          CODE_SIGN_IDENTITY: Apple Development
     entitlements:
       path: HalalFind/HalalFind.entitlements
       properties:
@@ -66,6 +83,15 @@ targets:
       path: HalalFind/Info.plist
       properties:
         CFBundleDisplayName: Bismillah Eats
+        # Version lives HERE, not in Info.plist directly: `xcodegen generate`
+        # regenerates Info.plist from these properties and wipes manual edits.
+        # App Store Connect rejects a re-upload that reuses a build number, so
+        # bump CFBundleVersion on every upload (1 -> 2 -> 3...). Marketing
+        # version (CFBundleShortVersionString) only changes for a user-facing
+        # release (1.0 -> 1.1).
+        CFBundleShortVersionString: "1.0.1"
+        # Shipped: 1.0 (13). v1.0.1 = closed-listing support + live cuisine filter.
+        CFBundleVersion: "14"
         NSLocationWhenInUseUsageDescription: "Bismillah Eats uses your location to find nearby halal restaurants"
         # Uses only standard encryption (HTTPS) — skips the export-compliance
         # question on every App Store Connect upload.

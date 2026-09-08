@@ -26,7 +26,8 @@ final class RestaurantStore {
     }
 
     var filteredRestaurants: [Restaurant] {
-        var results = allRestaurants
+        // Permanently-closed places never surface in discovery (list/map/roulette).
+        var results = Restaurant.openListings(allRestaurants)
 
         if !searchText.isEmpty {
             results = results.filter {
@@ -42,8 +43,17 @@ final class RestaurantStore {
             results = results.filter { !$0.alcoholServed }
         }
 
-        if let cuisine = filters.cuisineType {
-            results = results.filter { $0.cuisineType == cuisine }
+        // Cuisine comes from live data, so a value picked before a reload can
+        // vanish (the DB relabels cuisines). Ignoring a no-longer-available
+        // value here — rather than clearing `filters.cuisineType` inside
+        // load() — is the simpler, clearly-correct fix: it needs no mutation
+        // during/after a fetch (no ordering or re-entrancy questions), it also
+        // covers the cached/sample-data paths, and the worst case is showing
+        // everything instead of silently showing nothing.
+        if let cuisine = filters.cuisineType, availableCuisines.contains(cuisine) {
+            results = results.filter {
+                $0.cuisineType?.trimmingCharacters(in: .whitespacesAndNewlines) == cuisine
+            }
         }
 
         if filters.sortOrder == .nameAZ {
@@ -52,6 +62,18 @@ final class RestaurantStore {
         // .distance sort is handled in the view using LocationService
 
         return results
+    }
+
+    /// Cuisines the filter picker offers: whatever the loaded listings actually
+    /// carry, so a live value like "Afghan" is selectable the moment the DB has
+    /// it and a cuisine nobody has is never offered. Falls back to the static
+    /// list when nothing is loaded yet (previews, first launch, sample data).
+    /// Contains no duplicates — safe for `ForEach(id: \.self)`. No static
+    /// fallback: MockData.cuisineTypes drifted from the data once already
+    /// (dead options rendered as empty result screens) — an empty picker
+    /// while data loads is the honest state.
+    var availableCuisines: [String] {
+        Restaurant.cuisineTypes(in: allRestaurants)
     }
 
     var favoriteRestaurants: [Restaurant] {

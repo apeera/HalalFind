@@ -18,10 +18,12 @@ fully_halal rows to fully_halal_backup.json before any change.
 from __future__ import annotations
 import os, sys, csv, json, threading, requests
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from dotenv import load_dotenv
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(HERE, ".env"))
+import budget          # shared spend ledger — v3 reserves/charges through it
 import verify_halal_v3 as v3
 
 URL = os.environ["SUPABASE_URL"]; KEY = os.environ["SUPABASE_SERVICE_KEY"]
@@ -30,7 +32,7 @@ HW = {**HR, "Content-Type": "application/json"}
 APPLY = "--apply" in sys.argv
 WORKERS = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--workers=")), "8"))
 OUT = os.path.join(HERE, "fully_verdicts.csv")
-TODAY = "2026-06-27"
+TODAY = date.today().isoformat()
 
 def main():
     rows = requests.get(f"{URL}/rest/v1/restaurants", headers=HR,
@@ -45,10 +47,24 @@ def main():
     if newf: w.writerow(["id", "name", "status", "action", "why"])
     lock = threading.Lock()
     tally = {}
+    stop = {"budget": None}     # shared flag: once the cap is hit, stop reserving
 
     def work(r):
+        # The ThreadPool has already queued every row; without this flag each remaining
+        # row would burn its own failed reserve() and a log line. First BudgetExceeded
+        # wins and the rest return immediately.
+        if stop["budget"]:
+            with lock:
+                tally["budget-stop"] = tally.get("budget-stop", 0) + 1
+            return "budget-stop"
         try:
             res = v3.verify(r["name"], r.get("address") or "")
+        except budget.BudgetExceeded as e:
+            with lock:
+                stop["budget"] = str(e)
+                tally["budget-stop"] = tally.get("budget-stop", 0) + 1
+            print(f"  budget cap reached — stopping: {e}", flush=True)
+            return "budget-stop"
         except Exception as e:
             res = {"status": None, "facts": None, "why": f"error: {e}"}
         status = res.get("status"); facts = res.get("facts"); why = (res.get("why") or "")[:140]
@@ -75,6 +91,9 @@ def main():
         list(ex.map(work, todo))
     f.close()
     print(f"\n=== {'APPLIED' if APPLY else 'DRY-RUN'} DONE | {tally} ===", flush=True)
+    print(budget.format_summary(), flush=True)
+    if stop["budget"]:
+        print(f"stopped early: {stop['budget']}", flush=True)
 
 if __name__ == "__main__":
     main()

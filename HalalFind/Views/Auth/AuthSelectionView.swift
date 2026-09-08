@@ -2,6 +2,13 @@ import SwiftUI
 import AuthenticationServices
 
 struct AuthSelectionView: View {
+    // The Profile tab passes false: the user is already browsing there, so
+    // "Continue as Guest" would just set .guest — a state functionally identical
+    // to .signedOut everywhere in the app — and the screen wouldn't change,
+    // which reads as a broken button. Guest only means something in the
+    // favorite-tap AuthPromptView sheet, which has its own guest handling.
+    var showGuestOption: Bool = true
+
     @Environment(AuthService.self) private var auth
     @State private var showEmail = false
     @State private var errorMessage: String?
@@ -70,12 +77,14 @@ struct AuthSelectionView: View {
                     .multilineTextAlignment(.center)
             }
 
-            Button("Continue as Guest") {
-                auth.continueAsGuest()
+            if showGuestOption {
+                Button("Continue as Guest") {
+                    auth.continueAsGuest()
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.top, 4)
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .padding(.top, 4)
         }
         .padding(.horizontal, 32)
         .sheet(isPresented: $showEmail) {

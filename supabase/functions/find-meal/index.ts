@@ -216,6 +216,8 @@ ${list}
 
 Pick the 3 best matches from the list. Consider cuisine, price, halal status (Fully Halal is best), whether alcohol is served (prefer alcohol-free unless the user asks), and any dishes mentioned.
 
+You have NO location or distance data. Do not rank by, claim, or imply how near, far, or "close by" any restaurant is — even if the user says "near me" or names a distance. Match on cuisine, type, price, halal status, and dishes only, and never mention distance or proximity in your reason.
+
 Respond ONLY with valid JSON (no prose before or after):
 {"picks":[{"id":"exact-id-from-list","reason":"One short sentence (<=200 chars) on why it matches."}]}`
 }

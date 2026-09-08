@@ -102,6 +102,10 @@ private struct HiddenHalalPage: View {
     }
 }
 
+// Pre-permission page. App Review (Guideline 5.1.1(iv), 2026-08-20) requires
+// that this page EXPLAIN the upcoming request without steering it: a neutral
+// "Continue" button (never "Allow"), no "Not Now" escape hatch, and the user
+// always proceeds to the iOS dialog — which is the only place they decide.
 private struct LocationPage: View {
     @Environment(LocationService.self) private var locationService
     @Binding var isComplete: Bool
@@ -116,29 +120,24 @@ private struct LocationPage: View {
                 Text("Find Halal Nearby")
                     .font(.title2)
                     .fontWeight(.bold)
-                Text("Allow location access to see halal restaurants sorted by distance.")
+                Text("Next, iOS will ask whether Bismillah Eats can use your location. We use it only to show halal restaurants sorted by distance — it is never stored or shared. You can change this anytime in Settings.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
             }
             Spacer()
-            VStack(spacing: 12) {
-                Button {
-                    locationService.requestPermission()
-                    isComplete = true
-                } label: {
-                    Text("Allow Location Access")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.hfHalal)
-
-                Button("Not Now") { isComplete = true }
-                    .foregroundStyle(.secondary)
+            Button {
+                locationService.requestPermission()
+                isComplete = true
+            } label: {
+                Text("Continue")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
             }
+            .buttonStyle(.borderedProminent)
+            .tint(.hfHalal)
             .padding(.horizontal, 32)
             .padding(.bottom, 48)
         }

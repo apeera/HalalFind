@@ -254,7 +254,11 @@ struct HalalLegendView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
+            // ScrollView, not a bare VStack: on a detented sheet the fixed
+            // stack extended under the nav bar, so the title drew on top of
+            // this subtitle. Scroll content respects the bar (and survives
+            // large Dynamic Type on small screens).
+            ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Bismillah Eats uses three categories to help you eat with confidence.")
                         .font(.subheadline)
@@ -297,8 +301,6 @@ struct HalalLegendView: View {
                     }
                 }
                 .padding(24)
-
-                Spacer()
             }
             .navigationTitle("Understanding the Colors")
             .navigationBarTitleDisplayMode(.inline)
