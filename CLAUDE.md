@@ -106,6 +106,11 @@ scripts/
   import_firsthand.py         # Batch-import founder's IN-PERSON confirms (firsthand.csv → geocode+dedupe, verified_by='manual', highest trust, publishes directly). --apply to write.
   enrich_cuisine.py           # Propose cuisine_type for blank rows → review CSV; --apply writes approved rows only (never touches halal_status)
   build_call_sheet.py         # Consolidate scattered call sheets → CALL_SHEET_CURRENT.csv, fill missing phones via Places (read-only vs DB)
+  refresh_data.py             # ONE command: budget-capped ($50) catch-up refresh — closed sweep, cuisine/hours, new places, verify, photos. --dry-run first. Weekly launchd agent runs it Sun 3:30am ($25 cap): com.bismillaheats.refresh
+  refresh_places_details.py   # Per published row: Google business_status → is_closed flag, fill cuisine/hours/website/phone
+  verify_new_listings.py      # Zero-FP verifier over new unverified rows — publishes grounded verdicts only, rest → call sheet
+  reverify_stale.py           # Opt-in freshness pass over old published verdicts (refresh_data --stale-days N)
+  budget.py                   # Shared spend ledger — EVERY paid script charges it; hard cap enforced across steps
 docs/
   privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
 ```
@@ -299,6 +304,7 @@ Never use `.easeInOut` with durations above 0.4s. Avoid bouncy animations on des
 - `restaurants_near(lat, lng, radius_meters)` RPC function
 - Row Level Security on all tables
 - `user_favorites` uses `auth.uid()` — no separate users table needed
+- `restaurants.is_closed` soft flag (add_is_closed.sql): closed places stay (favorites keep pointing at them) but leave discovery in app ≥1.0.1
 
 **Known benign advisor warning:** Security Advisor flags `public.spatial_ref_sys` (RLS disabled).
 This is a PostGIS system table (owned by `supabase_admin`) holding only public coordinate-system

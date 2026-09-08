@@ -1,5 +1,7 @@
 # Bismillah Eats — App Store Listing (ASO)
 
+> ⚠️ 2026-09-08: counts corrected to **390+** after the phantom/duplicate purge (live: 395 published). Update the ASC description with 1.0.1.
+
 Copy-paste–ready fields for App Store Connect. Character limits noted; counts verified.
 
 ---
@@ -32,7 +34,7 @@ muslim,food,restaurant,chicago,me,steak,burger,biryani,shawarma,kebab,finder,pak
 - Revisit quarterly with App Store Connect search-term data.
 
 ## Promotional Text  (max 170 chars — updatable anytime without review)
-435+ verified halal spots across Chicago - including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.  (162 chars)
+390+ verified halal spots across Chicago - including hidden halal at steakhouses no other app lists. Filter by fully vs. partially halal, alcohol, and cuisine.  (162 chars)
 
 ---
 
@@ -45,7 +47,7 @@ Bismillah Eats is a halal restaurant map built for Chicago Muslims. We go lookin
 Other apps only show restaurants that call themselves halal. We trace the actual food - menus, suppliers, sources - and confirm each status before a spot gets marked halal. If we can't confirm a place, we don't mark it halal. It stays labeled unverified until we can, because a wrong halal label is worse than none.
 
 WHAT YOU GET
-- 435+ verified halal restaurants across Chicago and the suburbs
+- 390+ verified halal restaurants across Chicago and the suburbs
 - Every spot marked either Fully Halal (all the food is halal) or Hidden Halal (only certain dishes are - we name exactly which ones)
 - Alcohol shown separately, because halal is about the food, not whether the place has a bar
 - Map and list views, sorted by nearest
@@ -64,7 +66,7 @@ Know a halal spot we're missing? Submit it in the app - we check every tip.
 ---
 
 ## What's New  (version notes — for 1.0)
-Welcome to Bismillah Eats! 435+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it - we verify every tip.
+Welcome to Bismillah Eats! 390+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it - we verify every tip.
 
 ---
 
