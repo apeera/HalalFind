@@ -1,0 +1,6 @@
+# Core for every pipeline script (refresh_data.py and everything it runs)
+requests>=2.31
+python-dotenv>=1.0
+# Optional — audio fallback in discover_social.py (reel transcription)
+# yt-dlp
+# openai-whisper

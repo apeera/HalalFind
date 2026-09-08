@@ -23,6 +23,21 @@ struct SubmitView: View {
         }
     }
 
+    /// Cuisines a submitter can pick: the live ones from the loaded listings
+    /// PLUS the static list, because a tip may describe a cuisine the DB
+    /// doesn't carry yet. Trimmed, de-duplicated (duplicates would break
+    /// `ForEach(id: \.self)`) and sorted case-insensitively.
+    private var cuisineOptions: [String] {
+        var seen = Set<String>()
+        var unique: [String] = []
+        for cuisine in store.availableCuisines + MockData.cuisineTypes {
+            let trimmed = cuisine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else { continue }
+            unique.append(trimmed)
+        }
+        return unique.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
     private var formView: some View {
         Form {
             Section {
@@ -43,7 +58,7 @@ struct SubmitView: View {
                     .keyboardType(.phonePad)
                 Picker("Cuisine", selection: $submission.cuisineType) {
                     Text("Unknown").tag(Optional<String>.none)
-                    ForEach(MockData.cuisineTypes, id: \.self) { cuisine in
+                    ForEach(cuisineOptions, id: \.self) { cuisine in
                         Text(cuisine).tag(Optional(cuisine))
                     }
                 }

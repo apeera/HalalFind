@@ -67,6 +67,7 @@ import json
 import time
 import requests
 from dotenv import load_dotenv
+import budget   # shared spend ledger + hard cap (see budget.py)
 
 load_dotenv()
 
@@ -179,6 +180,7 @@ def record_usage(model, data):
     u = (data or {}).get("usage", {}) or {}
     ws = u.get("server_tool_use", {}).get("web_search_requests", 0)
     USAGE.append((model, u, ws))
+    budget.charge_claude(model, data, "discover_social")   # shared cap ledger (never raises)
 
 
 def cost_summary():
@@ -272,10 +274,15 @@ NAME_STOPWORDS = {
 # ─────────────────────────────────────────────────────────────────────────────
 
 def run_apify_actor(actor_id: str, run_input: dict) -> list:
-    """Run an Apify actor synchronously and return its dataset items."""
+    """Run an Apify actor synchronously and return its dataset items.
+    Budgeted: reserves an estimated run cost first (raises budget.BudgetExceeded when the
+    shared cap is hit — callers let it propagate so the run stops cleanly), then charges
+    the estimate. refresh_data.py reconciles the estimate against Apify's real usage."""
+    budget.reserve("apify", budget.PRICES["apify_actor_run"])
     url = f"https://api.apify.com/v2/acts/{actor_id.replace('/', '~')}/run-sync-get-dataset-items"
     headers = {"Authorization": f"Bearer {APIFY_TOKEN}", "Content-Type": "application/json"}
     r = requests.post(url, headers=headers, json=run_input, timeout=300)
+    budget.charge("apify", budget.PRICES["apify_actor_run"], actor_id, enforce=False)
     r.raise_for_status()
     return r.json()
 
@@ -358,6 +365,8 @@ def scrape_tiktok(hashtags: list, per_tag: int) -> list[dict]:
             "shouldDownloadComments": True,
             "commentsPerPost": 30,
         })
+    except budget.BudgetExceeded:
+        raise                      # a budget stop is not a scrape failure — let main() handle it
     except Exception as e:
         print(f"  TikTok scrape failed: {e}")
         return []
@@ -378,6 +387,8 @@ def scrape_tiktok_accounts(accounts: list, per_account: int) -> list[dict]:
             "shouldDownloadComments": True,
             "commentsPerPost": 30,
         })
+    except budget.BudgetExceeded:
+        raise
     except Exception as e:
         print(f"  TikTok account scrape failed: {e}")
         return []
@@ -397,6 +408,8 @@ def scrape_instagram(hashtags: list, per_tag: int) -> list[dict]:
                 "resultsType": "posts",
                 "addParentData": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Instagram '{tag}' failed: {e}")
             continue
@@ -419,6 +432,8 @@ def scrape_instagram_accounts(accounts: list, per_account: int) -> list[dict]:
                 "resultsLimit": per_account,
                 "addParentData": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Instagram account '{user}' failed: {e}")
             continue
@@ -453,6 +468,8 @@ def scrape_facebook(queries: list, per_query: int) -> list[dict]:
                 "maxPosts": per_query,
                 "recentPosts": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Facebook '{q}' failed: {e}")
             continue
@@ -738,8 +755,10 @@ def resolve_place(name: str) -> dict | None:
         return None
     url = "https://maps.googleapis.com/maps/api/place/textsearch/json"
     params = {"query": f"{name} {CHICAGO_BIAS}", "type": "restaurant", "key": GOOGLE_API_KEY}
+    budget.reserve("places", budget.PRICES["places_text_search_pro"])
     try:
         r = requests.get(url, params=params, timeout=15)
+        budget.charge("places", budget.PRICES["places_text_search_pro"], f"resolve {name[:40]}", enforce=False)
         results = r.json().get("results", [])
         if not results:
             return None
@@ -804,6 +823,8 @@ def verify_halal_online(name: str, address: str) -> dict | None:
     try:
         import verify_halal_v3 as _v3
         res = _v3.verify(name, address or "")
+    except budget.BudgetExceeded:
+        raise   # hard stop — main() ends the run cleanly instead of looping on a dead budget
     except Exception as e:
         print(f"    web-verify skipped: {e}")
         return None
@@ -1019,20 +1040,29 @@ def main():
     no_accounts = "--no-accounts" in sys.argv   # skip creator-account pulls
     no_broad = "--no-broad" in sys.argv         # skip the broad #halal+#chicago scan
     posts = []
-    if tiktok_only or not only:
-        posts += scrape_tiktok(TIKTOK_HASHTAGS, per_tag)
-        if not no_accounts:
-            posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
-        if not no_broad:
-            posts += scrape_broad_and("tiktok", per_tag)
-    if instagram_only or not only:
-        posts += scrape_instagram(INSTAGRAM_HASHTAGS, per_tag)
-        if not no_accounts:
-            posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
-        if not no_broad:
-            posts += scrape_broad_and("instagram", per_tag)
-    if facebook_only or (not only and not no_facebook):
-        posts += scrape_facebook(FACEBOOK_QUERIES, per_tag)
+    budget_stopped = False   # any budget stop → exit 3 so refresh_data.py shows ⚠️, not ✅
+    try:
+        if tiktok_only or not only:
+            posts += scrape_tiktok(TIKTOK_HASHTAGS, per_tag)
+            if not no_accounts:
+                posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
+            if not no_broad:
+                posts += scrape_broad_and("tiktok", per_tag)
+        if instagram_only or not only:
+            posts += scrape_instagram(INSTAGRAM_HASHTAGS, per_tag)
+            if not no_accounts:
+                posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
+            if not no_broad:
+                posts += scrape_broad_and("instagram", per_tag)
+        if facebook_only or (not only and not no_facebook):
+            posts += scrape_facebook(FACEBOOK_QUERIES, per_tag)
+    except budget.BudgetExceeded as e:
+        budget_stopped = True
+        print(f"\nBUDGET STOP during scrape: {e}")
+        if not posts:
+            print("Nothing was scraped before the cap — stopping (no leads this run).")
+            sys.exit(3)
+        print(f"Continuing with the {len(posts)} posts collected before the cap.")
 
     # Optional date cutoff (e.g. --since-days 730 for ~2 years). Posts without a
     # parseable timestamp are KEPT (better to over-include than silently drop).
@@ -1060,7 +1090,13 @@ def main():
         if url and url in seen:
             skipped += 1
             continue
-        result = process_post(post, use_llm, audio=audio, verify=verify)
+        try:
+            result = process_post(post, use_llm, audio=audio, verify=verify)
+        except budget.BudgetExceeded as e:
+            # Post NOT marked seen — it is re-processed on the next (funded) run.
+            budget_stopped = True
+            print(f"\nBUDGET STOP after {i} posts: {e}")
+            break
         if url:
             mark_seen(url)        # checkpoint every processed post (any outcome)
             seen.add(url)
@@ -1074,6 +1110,8 @@ def main():
         print(f"\nSkipped {skipped} already-seen posts (from past runs).")
     if not new_rows:
         print("No NEW halal leads this run.")
+        if budget_stopped:
+            sys.exit(3)
         return
 
     ready = sum(1 for r in new_rows if r["flag"] == "ready")
@@ -1092,6 +1130,9 @@ def main():
         print(f"  {ws} web searches. TOTAL Claude: ${total:.3f} "
               f"(+ ~$0.25 Apify scrape, not billed here)")
     print("\nNext: review the CSV, set approved=yes on good rows, then import_csv.py")
+    if budget_stopped:
+        print("Run ended early on the budget cap — re-run when funded to finish.")
+        sys.exit(3)
 
 
 if __name__ == "__main__":

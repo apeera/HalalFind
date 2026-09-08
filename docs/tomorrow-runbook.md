@@ -151,7 +151,7 @@ supabase functions logs find-meal --project-ref hatvtyawbbdwsswnduyd
 | Hidden-halal dish gaps | 11 of 60 `partial_halal` rows have no dishes named; UI degrades honestly to "confirm with staff". Prime call-sheet candidates. |
 | Cuisine coverage | 244/618 (39%) have `cuisine_type`. The filter **bug** is fixed (below); the remaining gap is data. `scripts/enrich_cuisine.py` has 244 pre-approved proposals waiting in `scripts/cuisine_review.csv` that would take reachability to ~78%. Review and `--apply` whenever you like — it is not a launch blocker. |
 | Photos / hours / phone | 393 / 374 / 301 of 618 populated. Degrades gracefully. |
-| Chain branches look duplicated | List rows show no street/neighborhood, so two branches of one chain read as duplicates (verified real, e.g. Hot Chi Chicken on Randolph vs Clark). v1.1: add neighborhood to the row. |
+| Chain branches look duplicated | List rows showed no street, so two branches of one chain read as duplicates (e.g. Hot Chi Chicken on Randolph vs Clark). **DONE 2026-09-08**: rows show the street line (ships in v1.0.1). |
 
 ## Still open, unrelated to submission
 

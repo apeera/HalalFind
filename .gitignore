@@ -57,9 +57,11 @@ scripts/*.log
 scripts/*.txt
 scripts/*.bak
 scripts/*.png
+scripts/refresh_report_*.md
 # Kept: blank community-import template + the blocklist the verifier reads
 !scripts/template.csv
 !scripts/known_not_halal.csv
+!scripts/requirements.txt
 
 # Generated knowledge graph (run `graphify update .` to regenerate)
 graphify-out/

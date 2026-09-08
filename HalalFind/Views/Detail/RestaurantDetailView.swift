@@ -14,6 +14,17 @@ struct RestaurantDetailView: View {
 
     private var statusColor: Color { restaurant.halalStatus.color }
 
+    private var closedBanner: some View {
+        Label("Permanently closed — kept in your saved list for reference", systemImage: "xmark.octagon")
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityLabel("This restaurant is permanently closed")
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -35,10 +46,19 @@ struct RestaurantDetailView: View {
                 }
 
                 VStack(spacing: 16) {
+                    // Closed notice (a saved place that Google now reports as
+                    // permanently closed). The verdict below stays — status is
+                    // about the food, not whether the doors are open.
+                    if !restaurant.isOpenForBusiness {
+                        closedBanner
+                            .padding(.horizontal, 16)
+                            .padding(.top, 16)
+                    }
+
                     // Identity card
                     identityCard
                         .padding(.horizontal, 16)
-                        .padding(.top, 16)
+                        .padding(.top, restaurant.isOpenForBusiness ? 16 : 0)
 
                     // Quick action buttons
                     quickActions
@@ -398,7 +418,8 @@ private extension RestaurantDetailView {
                     .font(.subheadline)
             }
 
-            if let hours = restaurant.hours {
+            // A permanently-closed place must not read "Open now" from its last schedule.
+            if restaurant.isOpenForBusiness, let hours = restaurant.hours {
                 Divider().padding(.leading, 44)
                 hoursRow(hours)
             }
