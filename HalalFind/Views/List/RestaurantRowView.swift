@@ -91,7 +91,14 @@ struct RestaurantRowView: View {
                             .foregroundStyle(.hfHidden)
                     }
 
-                    if let hours = restaurant.hours {
+                    if !restaurant.isOpenForBusiness {
+                        // Only reachable from Saved — discovery surfaces filter closed out.
+                        Text("·").foregroundStyle(.secondary).font(.caption)
+                        Text("Permanently closed")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.red)
+                    } else if let hours = restaurant.hours {
                         Text("·").foregroundStyle(.secondary).font(.caption)
                         Text(hours.isOpen() ? "Open" : "Closed")
                             .font(.caption)

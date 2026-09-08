@@ -65,6 +65,8 @@ struct FilterSheet: View {
                 Section("Cuisine") {
                     Picker("Cuisine", selection: $store.filters.cuisineType) {
                         Text("Any").tag(Optional<String>.none)
+                        // Live cuisines from the loaded listings — never a
+                        // hardcoded list that misses (or invents) DB values.
                         ForEach(store.availableCuisines, id: \.self) { cuisine in
                             Text(cuisine).tag(Optional(cuisine))
                         }

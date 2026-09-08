@@ -15,18 +15,35 @@ Verification approach (layered confidence):
 
 Usage:
     pip3 install requests python-dotenv
-    python3 import_restaurants.py
+    python3 import_restaurants.py                # legacy full seed (upserts EVERY place — see warning)
+    python3 import_restaurants.py --new-only     # refresh mode: only places NOT yet in the DB
+    python3 import_restaurants.py --reset --i-am-sure   # wipe + reseed (destructive)
+
+--new-only (the mode refresh_data.py uses):
+  * searches as usual (cheap), then drops every place already in the DB — by
+    google_place_id AND by normalised (name, address), which catches the CSV/firsthand
+    rows that have no place id — BEFORE paying for Place Details, so a monthly re-run
+    costs ~$3, not ~$15.
+  * inserts with `resolution=ignore-duplicates` — it can NEVER overwrite a row that
+    a human/verifier already judged (the legacy merge-duplicates upsert did exactly
+    that: it would have reset audited verdicts back to keyword guesses).
+  * every new row lands as halal_status='unverified' (hidden from the app) with the
+    keyword signal preserved in `notes`. verify_new_listings.py then runs the
+    zero-false-positive verifier and publishes only grounded verdicts
+    (publish-only-KNOWN rule).
 """
 
 import os
 import re
+import csv
 import sys
 import time
 import requests
 from typing import Optional
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+import budget   # shared spend ledger + hard cap
 
 GOOGLE_API_KEY = os.environ["GOOGLE_PLACES_API_KEY"]
 SUPABASE_URL   = os.environ["SUPABASE_URL"]
@@ -172,7 +189,9 @@ def search_places_v1(query: str, page_token: Optional[str] = None,
     if page_token:
         body["pageToken"] = page_token
 
+    budget.reserve("places", budget.PRICES["places_text_search_pro"])
     r = requests.post(f"{PLACES_BASE}:searchText", headers=headers, json=body)
+    budget.charge("places", budget.PRICES["places_text_search_pro"], f"search {query[:40]}", enforce=False)
     r.raise_for_status()
     return r.json()
 
@@ -182,7 +201,9 @@ def get_place_details_v1(place_id: str) -> dict:
         "X-Goog-Api-Key":   GOOGLE_API_KEY,
         "X-Goog-FieldMask": DETAIL_FIELD_MASK,
     }
+    budget.reserve("places", budget.PRICES["places_details_enterprise"])   # reviews+summaries = Enterprise SKU
     r = requests.get(f"{PLACES_BASE}/{place_id}", headers=headers)
+    budget.charge("places", budget.PRICES["places_details_enterprise"], f"details {place_id[:20]}", enforce=False)
     r.raise_for_status()
     return r.json()
 
@@ -374,16 +395,21 @@ def _search_suburb(query: str, lat: float, lng: float, radius: float,
     }
     if page_token:
         body["pageToken"] = page_token
+    budget.reserve("places", budget.PRICES["places_text_search_pro"])
     r = requests.post(f"{PLACES_BASE}:searchText", headers=headers, json=body)
+    budget.charge("places", budget.PRICES["places_text_search_pro"], f"suburb {query[:40]}", enforce=False)
     r.raise_for_status()
     return r.json()
 
 
 # ── Collection ────────────────────────────────────────────────────────────────
 
-def collect_all_places() -> list:
+def collect_all_places(sink: Optional[list] = None) -> list:
+    """Pass `sink` to keep the places found so far when a budget.BudgetExceeded
+    aborts the search half-way: the caller owns the list and still has the partial
+    haul after the exception propagates."""
     seen_ids   = set()
-    all_places = []
+    all_places = sink if sink is not None else []
 
     # Dedicated halal_restaurant type search first — Google's own classification
     print("  Searching: [Google halal_restaurant type — Chicago]")
@@ -570,13 +596,70 @@ def truncate_restaurants() -> None:
         sys.exit(1)
 
 
-def upsert_to_supabase(records: list) -> None:
+# Name/address normalisation — identical to scripts/auto_import_reel_leads.py so both
+# dedupe paths agree on what "the same restaurant" means.
+def nn(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def na(s: str) -> str:
+    s = (s or "").lower()
+    s = re.sub(r",?\s*usa$", "", s)
+    return re.sub(r"[^a-z0-9]", "", s)[:14]
+
+
+def fetch_existing_place_ids() -> tuple[set, set, set]:
+    """Identity of every row already in the DB, paged (so >1000 rows is fine) and
+    ORDERED (an unordered paged read can repeat/skip rows and silently drop ids).
+
+    Returns (place_ids, names, (name, address) keys). Rows imported from CSV/firsthand
+    have NO google_place_id, so id-only dedupe would re-insert them as duplicates."""
+    headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}
+    ids, names, keys = set(), set(), set()
+    offset, page = 0, 1000
+    while True:
+        r = requests.get(f"{SUPABASE_URL}/rest/v1/restaurants",
+                         headers=headers, params={"select": "google_place_id,name,address",
+                                                  "order": "google_place_id,id",
+                                                  "limit": page, "offset": offset}, timeout=40)
+        r.raise_for_status()
+        rows = r.json()
+        for x in rows:
+            if x.get("google_place_id"):
+                ids.add(x["google_place_id"])
+            n = nn(x.get("name"))
+            if n:
+                names.add(n)
+                keys.add((n, na(x.get("address"))))
+        if len(rows) < page:
+            return ids, names, keys
+        offset += page
+
+
+def as_unverified_lead(record: dict, today: str) -> dict:
+    """--new-only rows never publish from keyword heuristics. Keep the signal in notes
+    for the verifier/human; the app hides 'unverified' by default."""
+    rec = dict(record)
+    signal = rec.get("notes") or "no signal"
+    rec.update({
+        "halal_status":       "unverified",
+        "certification_type": None,
+        "verified_by":        None,
+        "confidence_score":   min(float(rec.get("confidence_score") or 0.3), 0.6),
+        "notes":              f"NEW via Google Places re-seed {today} (needs verify). Seed signal: {signal}"[:500],
+    })
+    return rec
+
+
+def upsert_to_supabase(records: list, insert_only: bool = False) -> None:
+    """insert_only=True never touches existing rows (ignore-duplicates on google_place_id).
+    The legacy default (merge-duplicates) OVERWRITES existing rows — only for a fresh seed."""
     url = f"{SUPABASE_URL}/rest/v1/restaurants?on_conflict=google_place_id"
     headers = {
         "apikey":        SUPABASE_KEY,
         "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type":  "application/json",
-        "Prefer":        "resolution=merge-duplicates",
+        "Prefer":        "resolution=ignore-duplicates" if insert_only else "resolution=merge-duplicates",
     }
     chunk_size = 50
     for i in range(0, len(records), chunk_size):
@@ -593,16 +676,54 @@ def upsert_to_supabase(records: list) -> None:
 
 def main():
     reset = "--reset" in sys.argv or "-r" in sys.argv
+    new_only = "--new-only" in sys.argv
+    import datetime
+    today = datetime.date.today().isoformat()
 
     print("=== HalalFind Restaurant Importer (Places API v1) ===\n")
 
     if reset:
+        if new_only or "--i-am-sure" not in sys.argv:
+            print("Refusing --reset: it DELETES every restaurant (incl. audited verdicts + favorites' "
+                  "targets). Re-run with `--reset --i-am-sure` only for a brand-new database.")
+            sys.exit(2)
         print("Step 0: Clearing restaurants table...")
         truncate_restaurants()
         print()
+    elif not new_only:
+        print("WARNING: legacy full-seed mode upserts (OVERWRITES) every matched row. For a\n"
+              "         live database use --new-only. Continuing in 5s... (Ctrl-C to abort)")
+        time.sleep(5)
 
     print("Step 1: Collecting places from Google...")
-    places = collect_all_places()
+    places = []
+    try:
+        collect_all_places(sink=places)
+    except budget.BudgetExceeded as e:
+        print(f"\n  BUDGET STOP during search: {e}")
+        print(f"  Continuing with the {len(places)} places collected before the cap.")
+
+    if new_only:
+        existing_ids, existing_names, existing_keys = fetch_existing_place_ids()
+        before = len(places)
+        places = [p for p in places if p.get("id") not in existing_ids]
+        # Name/address dedupe too — and BEFORE Place Details, so a duplicate never
+        # costs a detail call. Uses only fields the search response already returned.
+        kept, by_name = [], 0
+        for p in places:
+            n = nn((p.get("displayName") or {}).get("text", ""))
+            a = na(p.get("formattedAddress", ""))
+            if n and ((n, a) in existing_keys or n in existing_names):
+                by_name += 1
+                continue
+            kept.append(p)
+        places = kept
+        print(f"  --new-only: {before} found, {len(existing_ids)} place ids already in DB → "
+              f"{len(places)} NEW to detail/insert "
+              f"({by_name} skipped as name/address duplicates of rows without a place id)")
+        if not places:
+            print("\nNo new places. Done.")
+            return
 
     print("\nStep 2: Fetching details + verifying signals...")
     records = []
@@ -614,11 +735,16 @@ def main():
 
         try:
             record = build_record(place)
+        except budget.BudgetExceeded as e:
+            print(f"\n  BUDGET STOP: {e}. Inserting the {len(records)} records detailed so far.")
+            break
         except Exception as e:
             print(f"  → ERROR: {e}")
             record = None
 
         if record:
+            if new_only:
+                record = as_unverified_lead(record, today)
             records.append(record)
             conf    = record["confidence_score"]
             alcohol = " 🍺" if record["alcohol_served"] else ""
@@ -654,8 +780,20 @@ def main():
     print(f"  ⚠️  Conflicting signals:          {counts['conflicting']}")
     print(f"  ⬜ Unverified:                   {counts['unverified']}")
 
-    print(f"\nStep 3: Upserting {total} restaurants to Supabase...")
-    upsert_to_supabase(records)
+    print(f"\nStep 3: {'Inserting NEW' if new_only else 'Upserting'} {total} restaurants to Supabase...")
+    upsert_to_supabase(records, insert_only=new_only)
+    if new_only:
+        leads = os.path.join(os.path.dirname(os.path.abspath(__file__)), "places_new_leads.csv")
+        newfile = not os.path.exists(leads) or os.path.getsize(leads) == 0
+        with open(leads, "a", newline="") as f:
+            w = csv.writer(f)   # proper quoting/escaping — names carry commas and quotes
+            if newfile:
+                w.writerow(["date", "name", "address", "google_place_id", "notes"])
+            for rec in records:
+                w.writerow([today, rec["name"], rec["address"], rec["google_place_id"],
+                            (rec["notes"] or "")[:140]])
+        print("  Logged to places_new_leads.csv. Next: python3 verify_new_listings.py --apply")
+    print(budget.format_summary())
 
     print(f"\nDone. {total} restaurants imported.")
     print("\nNext steps:")

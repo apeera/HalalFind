@@ -26,7 +26,8 @@ final class RestaurantStore {
     }
 
     var filteredRestaurants: [Restaurant] {
-        var results = allRestaurants
+        // Permanently-closed places never surface in discovery (list/map/roulette).
+        var results = Restaurant.openListings(allRestaurants)
 
         if !searchText.isEmpty {
             results = results.filter {
@@ -42,8 +43,17 @@ final class RestaurantStore {
             results = results.filter { !$0.alcoholServed }
         }
 
-        if let cuisine = filters.cuisineType {
-            results = results.filter { $0.cuisineType == cuisine }
+        // Cuisine comes from live data, so a value picked before a reload can
+        // vanish (the DB relabels cuisines). Ignoring a no-longer-available
+        // value here — rather than clearing `filters.cuisineType` inside
+        // load() — is the simpler, clearly-correct fix: it needs no mutation
+        // during/after a fetch (no ordering or re-entrancy questions), it also
+        // covers the cached/sample-data paths, and the worst case is showing
+        // everything instead of silently showing nothing.
+        if let cuisine = filters.cuisineType, availableCuisines.contains(cuisine) {
+            results = results.filter {
+                $0.cuisineType?.trimmingCharacters(in: .whitespacesAndNewlines) == cuisine
+            }
         }
 
         if filters.sortOrder == .nameAZ {
@@ -54,24 +64,20 @@ final class RestaurantStore {
         return results
     }
 
-    var favoriteRestaurants: [Restaurant] {
-        allRestaurants.filter { favoriteIDs.contains($0.id) }
+    /// Cuisines the filter picker offers: whatever the loaded listings actually
+    /// carry, so a live value like "Afghan" is selectable the moment the DB has
+    /// it and a cuisine nobody has is never offered. Falls back to the static
+    /// list when nothing is loaded yet (previews, first launch, sample data).
+    /// Contains no duplicates — safe for `ForEach(id: \.self)`. No static
+    /// fallback: MockData.cuisineTypes drifted from the data once already
+    /// (dead options rendered as empty result screens) — an empty picker
+    /// while data loads is the honest state.
+    var availableCuisines: [String] {
+        Restaurant.cuisineTypes(in: allRestaurants)
     }
 
-    /// Cuisine options for the filter picker, derived from the loaded listings
-    /// instead of a hardcoded list. The static `MockData.cuisineTypes` had drifted
-    /// from the data: 2 of its options matched no restaurant at all (tapping them
-    /// showed an empty screen, reading as a broken app) while 13 real cuisine
-    /// values had no option and so were unreachable. Deriving it makes both
-    /// failures structurally impossible — the filter can only ever offer cuisines
-    /// that some visible restaurant actually has.
-    var availableCuisines: [String] {
-        Set(
-            allRestaurants
-                .compactMap(\.cuisineType)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-        ).sorted()
+    var favoriteRestaurants: [Restaurant] {
+        allRestaurants.filter { favoriteIDs.contains($0.id) }
     }
 
     var activeFilterCount: Int {

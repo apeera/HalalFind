@@ -23,6 +23,10 @@ Examples (see the recommended crontab printed by --cron):
     python3 discover_all.py --social --verify
     python3 discover_all.py --reddit
     python3 discover_all.py --reviews
+
+For the budget-capped "catch up since the last pull" run (closed places, cuisine,
+new Places, verification, reels) use refresh_data.py — it wraps these sources and
+enforces one dollar cap across all of them via budget.py.
 """
 
 import os
@@ -36,7 +40,9 @@ LOG = os.path.join(HERE, "discover_log.txt")
 SOURCES = {
     "--social":  ("discover_social.py", [], "Social (TikTok/IG/FB reels)"),
     "--reddit":  ("discover_reddit.py", [], "Reddit mentions"),
-    "--places":  ("import_restaurants.py", [], "Google Places re-seed (new listings)"),
+    # --new-only: insert ONLY places not yet in the DB. The legacy bare run upserts
+    # (overwrites) every matched row — it would reset audited verdicts to keyword guesses.
+    "--places":  ("import_restaurants.py", ["--new-only"], "Google Places re-seed (NEW listings only)"),
     "--zabihah": ("discover_zabihah.py", [], "Zabihah Chicago listings (one-time leads pull)"),
     # NOTE: --reviews (analyze_reviews) intentionally NOT scheduled — Google's 5-review
     # cap means a re-scan re-reads the same reviews (low value). Only worth it after the
@@ -52,8 +58,11 @@ CScripts={here}
 # Dedups, so only new reels; deep-read (on-screen+audio) + web-verify → needs_call.
 13 7 * * *   cd $CScripts && /usr/bin/python3 discover_all.py --social --no-facebook --verify >> discover_log.txt 2>&1
 
-# Google Places re-seed (catch newly-listed halal spots) — MONTHLY, 2nd at 3:17am.
+# Google Places re-seed (catch newly-listed halal spots, NEW rows only) — MONTHLY, 2nd at 3:17am.
 17 3 2 * *   cd $CScripts && /usr/bin/python3 discover_all.py --places >> discover_log.txt 2>&1
+
+# Full budget-capped catch-up (closed places, cuisine, hours, new Places, verify) — WEEKLY Sun 3:30am.
+30 3 * * 0   cd $CScripts && /usr/bin/python3 refresh_data.py --budget 25 >> discover_log.txt 2>&1
 
 # (Zabihah is a one-time leads pull, not scheduled: python3 discover_all.py --zabihah)
 # (Reddit + Facebook intentionally excluded per setup; Reviews re-scan low value until Apify upgrade)

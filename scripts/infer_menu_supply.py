@@ -57,6 +57,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import budget   # shared spend ledger + hard cap (see budget.py)
+
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 GOOGLE_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY", "")
@@ -136,12 +138,15 @@ def get_website(restaurant) -> str:
     pid = restaurant.get("google_place_id")
     if not pid or not GOOGLE_API_KEY:
         return ""
+    budget.reserve("places", budget.PRICES["places_details_pro"])   # website field = Pro SKU
     try:
         r = requests.get(
             "https://maps.googleapis.com/maps/api/place/details/json",
             params={"place_id": pid, "fields": "website", "key": GOOGLE_API_KEY},
             timeout=15,
         )
+        budget.charge("places", budget.PRICES["places_details_pro"],
+                      f"website {pid[:20]}", enforce=False)
         return r.json().get("result", {}).get("website", "")
     except Exception:
         return ""
@@ -236,6 +241,7 @@ def record_usage(model, data):
         ws = sum(1 for b in (data or {}).get("content", [])
                  if b.get("type") == "server_tool_use")
     USAGE.append((model, u, ws))
+    budget.charge_claude(model, data, "infer_menu_supply")   # shared cap ledger (never raises)
 
 
 def cost_summary():
@@ -261,6 +267,9 @@ def anthropic_post(payload, max_retries=5):
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
+    # Reserve the per-call estimate ONCE (not per retry). Raises budget.BudgetExceeded,
+    # which main() catches to end the run cleanly.
+    budget.reserve("claude", 0.15)
     for attempt in range(max_retries):
         try:
             r = requests.post(url, headers=headers, json=payload, timeout=200)
@@ -465,6 +474,7 @@ def main():
     rows = []
     researched = 0
     consecutive_fail = 0
+    budget_stop = None
     for i, r in enumerate(restaurants):
         if consecutive_fail >= 5:
             print(f"\n⚠️  Aborting: {consecutive_fail} consecutive failures — network/API "
@@ -473,7 +483,13 @@ def main():
         name = r["name"]
         print(f"[{i+1}/{len(restaurants)}] {name}", end=" ", flush=True)
 
-        website = get_website(r)
+        try:
+            website = get_website(r)
+        except budget.BudgetExceeded as e:
+            # Nothing written for this restaurant — it is simply re-scanned next run.
+            budget_stop = str(e)
+            print(f"\nBUDGET STOP after {researched} researched: {e}")
+            break
         menu_text = fetch_menu_text(website) if website else ""
         if not menu_text or not has_research_signal(menu_text):
             if web_menu:
@@ -486,7 +502,12 @@ def main():
                 continue
         else:
             print("→ researching supply chain...", end=" ", flush=True)
-        result = research(name, r["address"], menu_text)
+        try:
+            result = research(name, r["address"], menu_text)
+        except budget.BudgetExceeded as e:
+            budget_stop = str(e)
+            print(f"\nBUDGET STOP after {researched} researched: {e}")
+            break
         researched += 1
         time.sleep(2)  # pace below Anthropic rate limit (web_search is request-heavy)
         if not result:
@@ -522,6 +543,9 @@ def main():
 
     if not rows:
         print(f"\nResearched {researched} menus, no supply-chain halal leads surfaced.")
+        print(budget.format_summary())
+        if budget_stop:
+            print(f"stopped early (budget): {budget_stop}")
         return
 
     fieldnames = ["approved", "name", "address", "suggested_status",
@@ -543,6 +567,10 @@ def main():
         print(f"\n--- ACTUAL COST (billed usage) ---")
         print(f"  {len(USAGE)} Sonnet calls, {ws} web searches → ${total:.3f}")
         print(f"  ${per:.4f} per researched menu ({researched} researched)")
+
+    print(budget.format_summary())
+    if budget_stop:
+        print(f"stopped early (budget): {budget_stop} — re-run after raising the cap to finish.")
 
 
 if __name__ == "__main__":

@@ -38,8 +38,8 @@ targets:
         # `xcodegen generate` rewrites the project and would drop a UI-set team.
         DEVELOPMENT_TEAM: NK4BNT76C5
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: 1.0.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 1.0.1
+        CURRENT_PROJECT_VERSION: 14
         SWIFT_VERSION: 5.9
         INFOPLIST_FILE: HalalFind/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -89,10 +89,9 @@ targets:
         # bump CFBundleVersion on every upload (1 -> 2 -> 3...). Marketing
         # version (CFBundleShortVersionString) only changes for a user-facing
         # release (1.0 -> 1.1).
-        CFBundleShortVersionString: "1.0"
-        # Build 12 was the one App Review rejected (5.1.1(iv) location
-        # pre-prompt) on 2026-08-20 — the next upload must exceed it.
-        CFBundleVersion: "13"
+        CFBundleShortVersionString: "1.0.1"
+        # Shipped: 1.0 (13). v1.0.1 = closed-listing support + live cuisine filter.
+        CFBundleVersion: "14"
         NSLocationWhenInUseUsageDescription: "Bismillah Eats uses your location to find nearby halal restaurants"
         # Uses only standard encryption (HTTPS) — skips the export-compliance
         # question on every App Store Connect upload.
