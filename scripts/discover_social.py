@@ -273,6 +273,26 @@ NAME_STOPWORDS = {
 # Apify scraping (public, logged-out)
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _chunks(seq: list, n: int):
+    for i in range(0, len(seq), n):
+        yield seq[i:i + n]
+
+
+def active_tags(all_tags: list, general_per_run: int = 3) -> list:
+    """Budget shaping for the free Apify tier ($5/mo): the Chicago-halal-specific
+    tags always run; the noisy general-food tags rotate a few per run,
+    deterministically by calendar month, so the whole general set is covered
+    every couple of months without ever paying for all of it at once."""
+    targeted = [t for t in all_tags if "chicago" in t and ("halal" in t or "zabiha" in t)]
+    general = [t for t in all_tags if t not in targeted]
+    if not general:
+        return targeted
+    import datetime as _dt
+    start = (_dt.date.today().month * general_per_run) % len(general)
+    rotation = [general[(start + i) % len(general)] for i in range(min(general_per_run, len(general)))]
+    return targeted + rotation
+
+
 def run_apify_actor(actor_id: str, run_input: dict) -> list:
     """Run an Apify actor synchronously and return its dataset items.
     Budgeted: reserves an estimated run cost first (raises budget.BudgetExceeded when the
@@ -355,22 +375,29 @@ def filter_since(posts: list, since_days: int) -> list:
 
 def scrape_tiktok(hashtags: list, per_tag: int) -> list[dict]:
     print(f"  TikTok: scanning {len(hashtags)} hashtags (videos + descriptions + comments)...")
-    try:
-        items = run_apify_actor(TIKTOK_ACTOR, {
-            "hashtags": hashtags,
-            "resultsPerPage": per_tag,
-            "shouldDownloadVideos": False,
-            "shouldDownloadCovers": False,
-            # Pull the text-bearing fields: description, music title, and comments.
-            "shouldDownloadComments": True,
-            "commentsPerPost": 30,
-        })
-    except budget.BudgetExceeded:
-        raise                      # a budget stop is not a scrape failure — let main() handle it
-    except Exception as e:
-        print(f"  TikTok scrape failed: {e}")
-        return []
-    return [_tiktok_item_to_post(it) for it in items]
+    # Small chunks, not one mega-run: a single 15-tag run once outlived the 300s
+    # client timeout, kept running server-side, and billed the whole month's
+    # Apify allowance ($5.86) for zero returned items (2026-09-08). Chunks of 3
+    # finish inside the timeout and re-check the budget gate between calls.
+    posts = []
+    for chunk in _chunks(hashtags, 3):
+        try:
+            items = run_apify_actor(TIKTOK_ACTOR, {
+                "hashtags": chunk,
+                "resultsPerPage": per_tag,
+                "shouldDownloadVideos": False,
+                "shouldDownloadCovers": False,
+                # Pull the text-bearing fields: description and comments.
+                "shouldDownloadComments": True,
+                "commentsPerPost": 15,
+            })
+        except budget.BudgetExceeded:
+            raise                  # a budget stop is not a scrape failure — let main() handle it
+        except Exception as e:
+            print(f"  TikTok chunk {'/'.join(chunk)} failed: {e}")
+            continue
+        posts += [_tiktok_item_to_post(it) for it in items]
+    return posts
 
 
 def scrape_tiktok_accounts(accounts: list, per_account: int) -> list[dict]:
@@ -1043,13 +1070,13 @@ def main():
     budget_stopped = False   # any budget stop → exit 3 so refresh_data.py shows ⚠️, not ✅
     try:
         if tiktok_only or not only:
-            posts += scrape_tiktok(TIKTOK_HASHTAGS, per_tag)
+            posts += scrape_tiktok(active_tags(TIKTOK_HASHTAGS), per_tag)
             if not no_accounts:
                 posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
             if not no_broad:
                 posts += scrape_broad_and("tiktok", per_tag)
         if instagram_only or not only:
-            posts += scrape_instagram(INSTAGRAM_HASHTAGS, per_tag)
+            posts += scrape_instagram(active_tags(INSTAGRAM_HASHTAGS), per_tag)
             if not no_accounts:
                 posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
             if not no_broad:
