@@ -112,7 +112,7 @@ Leading suspect if it fails: the `ANTHROPIC_API_KEY` secret is unset. Check with
 | Hidden-halal dish gaps | 11 of 60 `partial_halal` rows have no dishes named; UI degrades honestly to "confirm with staff". Prime call-sheet candidates. |
 | Cuisine coverage | Only 244/618 (39%) have `cuisine_type` — and cuisine is a **filter**, so filtering hides most of the DB. Highest-value enrichment target. |
 | Photos / hours / phone | 393 / 374 / 301 of 618 populated. Degrades gracefully. |
-| Chain branches look duplicated | List rows show no street/neighborhood, so two branches of one chain read as duplicates (verified real, e.g. Hot Chi Chicken on Randolph vs Clark). v1.1: add neighborhood to the row. |
+| Chain branches look duplicated | List rows showed no street, so two branches of one chain read as duplicates (e.g. Hot Chi Chicken on Randolph vs Clark). **DONE 2026-09-08**: rows show the street line (ships in v1.0.1). |
 
 ## Still open, unrelated to submission
 

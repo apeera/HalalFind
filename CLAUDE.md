@@ -91,8 +91,9 @@ HalalFind/
 supabase/
   schema.sql                  # Run ONCE — creates restaurants, submissions, reports tables
   auth_schema.sql             # Run AFTER schema.sql — creates user_favorites table + RLS
+  add_is_closed.sql           # Soft "permanently closed" flag (is_closed, closed_checked_at) — run once before refresh_places_details.py --apply
 scripts/
-  import_restaurants.py       # Seeds DB from Google Places API (requires .env)
+  import_restaurants.py       # Seeds DB from Google Places API (requires .env). ALWAYS use --new-only on the live DB: the legacy bare run upserts (OVERWRITES) every matched row incl. audited verdicts. --reset needs --i-am-sure
   import_csv.py               # Seeds DB from community CSV — no API keys needed
   template.csv                # Blank CSV template for community data entry
   discover_reddit.py          # Searches Reddit for halal mentions → outputs CSV for human review
@@ -102,6 +103,11 @@ scripts/
   discover_zabihah.py         # Leads-only, facts-only scrape of public Zabihah Chicago listings (legal guardrails baked in — see file header)
   discover_all.py             # Orchestrator: runs all discovery sources on a cron (--social/--reddit/--reviews/--places; --cron prints crontab)
   analyze_reviews.py          # Fetches Google Reviews for existing DB restaurants, NLP for hidden halal signals
+  refresh_data.py             # ONE command: catch up since the last pull under a HARD dollar cap (default $50). Preflight (keys, Supabase paused?, Apify usage) → last-pull detection → details/social/places/verify/photos. --dry-run spends $0. --cron prints a weekly line. Report: refresh_report_<date>.md. See docs/data-refresh-runbook.md
+  budget.py                   # Shared spend ledger (budget_ledger.json) + BudgetExceeded hard stop. Every paid call (Apify, Places, Claude) reserves/charges here so the cap holds ACROSS scripts
+  refresh_places_details.py   # One Place Details call per published row: businessStatus → is_closed (soft-hide), fill missing cuisine_type, refresh hours, fill website/phone. Never touches halal_status. Needs supabase/add_is_closed.sql once
+  verify_new_listings.py      # verify_halal_v3 on rows created unverified since the last pull → publish ONLY grounded fully/partial; call → call_sheet_new.csv; reject → known_not_halal.csv
+  test_pipeline.py            # Offline unit tests for budget/refresh logic: python3 -m unittest test_pipeline -v
   import_firsthand.py         # Batch-import spots the founder confirms IN PERSON. Fill firsthand.csv (name,address,status,halal_dishes,alcohol,cuisine,cert,notes) → geocodes + dedupes → INSERTs new or UPGRADEs a call-list row, all verified_by='manual'. Highest-trust tier, publishes directly (no AI verifier). --apply to write; resumable via firsthand_done.txt
 docs/
   privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
@@ -292,6 +298,7 @@ Never use `.easeInOut` with durations above 0.4s. Avoid bouncy animations on des
 | `user_favorites` | Saved restaurants per user (RLS: users own their rows) |
 
 ### Key DB features
+- `restaurants.is_closed` (2026-09, `add_is_closed.sql`): soft flag from Google `businessStatus`. The app hides `true` from list/map/roulette, keeps it in Saved with a "Permanently closed" label. Optional in the Swift model so old caches/sample data decode as open. Never changes halal status.
 - PostGIS extension for geospatial queries (intentional — powers `restaurants_near` + map)
 - `restaurants_near(lat, lng, radius_meters)` RPC function
 - Row Level Security on all tables
@@ -441,6 +448,17 @@ enum Config {
 - [ ] **Swipe-to-favorite** on list rows — swipe right → heart fills, Supabase call fires in background.
 - [x] **Map clustering** — DONE 2026-07-03 via camera-aware grid-thinning (`MapClustering.swift` — SwiftUI Map has no native MKClusterAnnotation). Neutral count bubbles (never imply a status), tap-to-zoom, pins uncluster below ~0.012° span; selected pin never swallowed.
 - [ ] **Empty states** — add `ContentUnavailableView` for: empty search results, empty Saved list (already has basic one), no location permission on map.
+
+### 🔄 Data refresh — keeping the live DB current (added 2026-09-08)
+One command, hard dollar cap, resumable: `cd scripts && python3 refresh_data.py --dry-run` then
+`python3 refresh_data.py` (default cap $50). Full morning procedure + top-up guidance:
+**`docs/data-refresh-runbook.md`**. Rules that fell out of building it:
+- **Never run `import_restaurants.py` without `--new-only` on the live DB** — the legacy upsert overwrites audited verdicts.
+- Every paid call goes through `budget.py`; new scripts that call Apify/Places/Claude must `reserve()`/`charge()` there.
+- Freshness of *facts* (hours, closed, cuisine, website) is separate from freshness of *verdicts*; `refresh_places_details.py` never touches halal fields.
+- [ ] Run `supabase/add_is_closed.sql` once (before the first `refresh_places_details.py --apply`).
+- [ ] Ship v1.0.1 (closed-listing hiding + street on rows) — `xcodegen generate`, bump `MARKETING_VERSION`, archive.
+- [ ] Add `refresh_data.py --cron` line to the Mac's crontab (weekly, $25 cap).
 
 ### 🟢 Data Quality Improvements
 - [x] ~~**Yelp Fusion API**~~ — DEAD. Yelp killed the free tier (cheapest $229/mo as of 2026-06). Don't use. Removed `discover_yelp.py`.
