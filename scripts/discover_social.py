@@ -67,6 +67,7 @@ import json
 import time
 import requests
 from dotenv import load_dotenv
+import budget   # shared spend ledger + hard cap (see budget.py)
 
 load_dotenv()
 
@@ -179,6 +180,7 @@ def record_usage(model, data):
     u = (data or {}).get("usage", {}) or {}
     ws = u.get("server_tool_use", {}).get("web_search_requests", 0)
     USAGE.append((model, u, ws))
+    budget.charge_claude(model, data, "discover_social")   # shared cap ledger (never raises)
 
 
 def cost_summary():
@@ -272,10 +274,15 @@ NAME_STOPWORDS = {
 # ─────────────────────────────────────────────────────────────────────────────
 
 def run_apify_actor(actor_id: str, run_input: dict) -> list:
-    """Run an Apify actor synchronously and return its dataset items."""
+    """Run an Apify actor synchronously and return its dataset items.
+    Budgeted: reserves an estimated run cost first (raises budget.BudgetExceeded when the
+    shared cap is hit — callers let it propagate so the run stops cleanly), then charges
+    the estimate. refresh_data.py reconciles the estimate against Apify's real usage."""
+    budget.reserve("apify", budget.PRICES["apify_actor_run"])
     url = f"https://api.apify.com/v2/acts/{actor_id.replace('/', '~')}/run-sync-get-dataset-items"
     headers = {"Authorization": f"Bearer {APIFY_TOKEN}", "Content-Type": "application/json"}
     r = requests.post(url, headers=headers, json=run_input, timeout=300)
+    budget.charge("apify", budget.PRICES["apify_actor_run"], actor_id, enforce=False)
     r.raise_for_status()
     return r.json()
 
@@ -738,8 +745,10 @@ def resolve_place(name: str) -> dict | None:
         return None
     url = "https://maps.googleapis.com/maps/api/place/textsearch/json"
     params = {"query": f"{name} {CHICAGO_BIAS}", "type": "restaurant", "key": GOOGLE_API_KEY}
+    budget.reserve("places", budget.PRICES["places_text_search_pro"])
     try:
         r = requests.get(url, params=params, timeout=15)
+        budget.charge("places", budget.PRICES["places_text_search_pro"], f"resolve {name[:40]}", enforce=False)
         results = r.json().get("results", [])
         if not results:
             return None
@@ -804,6 +813,8 @@ def verify_halal_online(name: str, address: str) -> dict | None:
     try:
         import verify_halal_v3 as _v3
         res = _v3.verify(name, address or "")
+    except budget.BudgetExceeded:
+        raise   # hard stop — main() ends the run cleanly instead of looping on a dead budget
     except Exception as e:
         print(f"    web-verify skipped: {e}")
         return None
@@ -1060,7 +1071,12 @@ def main():
         if url and url in seen:
             skipped += 1
             continue
-        result = process_post(post, use_llm, audio=audio, verify=verify)
+        try:
+            result = process_post(post, use_llm, audio=audio, verify=verify)
+        except budget.BudgetExceeded as e:
+            # Post NOT marked seen — it is re-processed on the next (funded) run.
+            print(f"\nBUDGET STOP after {i} posts: {e}")
+            break
         if url:
             mark_seen(url)        # checkpoint every processed post (any outcome)
             seen.add(url)
