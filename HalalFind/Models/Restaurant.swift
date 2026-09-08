@@ -52,6 +52,24 @@ struct Restaurant: Identifiable, Codable, Equatable, Hashable {
         return line.isEmpty ? address : line
     }
 
+    /// Distinct cuisine labels present in a set of listings — what the filter
+    /// picker offers, so it can never list a cuisine no row has (empty results)
+    /// nor miss one the DB introduced. Values are whitespace-trimmed, empty and
+    /// nil ones dropped, duplicates removed (the pickers use `ForEach(id: \.self)`,
+    /// where duplicate ids are undefined behavior), and the result is sorted
+    /// case-insensitively. Pure — no store/actor state, so it is unit-testable.
+    static func cuisineTypes(in restaurants: [Restaurant]) -> [String] {
+        var seen = Set<String>()
+        var unique: [String] = []
+        for restaurant in restaurants {
+            let trimmed = (restaurant.cuisineType ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else { continue }
+            unique.append(trimmed)
+        }
+        return unique.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
     static func == (lhs: Restaurant, rhs: Restaurant) -> Bool { lhs.id == rhs.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
