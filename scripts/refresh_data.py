@@ -8,6 +8,7 @@ under a hard dollar cap.
     python3 refresh_data.py --budget 30 --skip photos
     python3 refresh_data.py --only details,verify
     python3 refresh_data.py --since-days 60    # override the detected last pull
+    python3 refresh_data.py --stale-days 180   # ALSO re-verify published rows older than 180d
     python3 refresh_data.py --cron             # print a weekly launchd/crontab line
 
 What it does, in value-per-dollar order (each step is its own resumable script):
@@ -20,6 +21,11 @@ What it does, in value-per-dollar order (each step is its own resumable script):
   4. verify   verify_new_listings.py --apply         zero-FP verifier on new unverified rows →
                                                      publish grounded verdicts only
   5. photos   backfill_hours_photos.py --apply       hero photo + hours for the new rows
+  6. stale    reverify_stale.py --apply --days=N     OPT-IN (--stale-days N or --only stale):
+                                                     re-verify PUBLISHED rows whose
+                                                     last_verified_date has gone stale —
+                                                     the freshness moat. Never runs by
+                                                     default and is NOT in the --cron line.
 
 Every paid call goes through budget.py, so the cap is enforced ACROSS steps, not per
 script. When the cap is hit a step stops cleanly and the next steps are skipped; the
@@ -50,13 +56,19 @@ ENV = {k: os.environ.get(k, "") for k in (
 HR = {"apikey": ENV["SUPABASE_SERVICE_KEY"], "Authorization": f"Bearer {ENV['SUPABASE_SERVICE_KEY']}"}
 
 # step name -> (needs keys, commands, estimator(stats, since_days) -> usd, description)
-STEPS = ["details", "social", "places", "verify", "photos"]
+STEPS = ["details", "social", "places", "verify", "photos", "stale"]
+# Steps that are NEVER in the default plan — they only run when explicitly asked for
+# (--stale-days N, or named in --only). Keeps the weekly cron cheap and predictable.
+OPTIONAL = {"stale"}
+STALE_DEFAULT_DAYS = 180
+STALE_LIMIT = 40          # rows per stale pass (matches reverify_stale.py --limit)
 NEEDS = {
     "details": ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GOOGLE_PLACES_API_KEY"],
     "social":  ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GOOGLE_PLACES_API_KEY", "APIFY_TOKEN", "ANTHROPIC_API_KEY"],
     "places":  ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GOOGLE_PLACES_API_KEY"],
     "verify":  ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY"],
     "photos":  ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "GOOGLE_PLACES_API_KEY"],
+    "stale":   ["SUPABASE_URL", "SUPABASE_SERVICE_KEY", "ANTHROPIC_API_KEY"],
 }
 
 
@@ -229,10 +241,13 @@ def estimate(step: str, stats: dict, since_days: int) -> float:
         return max(5, since_days // 6) * budget.V3_VERIFY_EST
     if step == "photos":
         return max(5, since_days // 6) * (budget.PRICES["places_details_pro"] + budget.PRICES["places_photo"])
+    if step == "stale":
+        return STALE_LIMIT * budget.V3_VERIFY_EST
     return 0.0
 
 
-def commands(step: str, since_days: int, last_pull: datetime.date | None) -> list[list[str]]:
+def commands(step: str, since_days: int, last_pull: datetime.date | None,
+             stale_days: int | None = None) -> list[list[str]]:
     if step == "details":
         return [[PY, "refresh_places_details.py", "--apply"]]
     if step == "social":
@@ -245,7 +260,20 @@ def commands(step: str, since_days: int, last_pull: datetime.date | None) -> lis
         return [[PY, "verify_new_listings.py", "--apply", f"--since={since}"]]
     if step == "photos":
         return [[PY, "backfill_hours_photos.py", "--apply"]]
+    if step == "stale":
+        return [[PY, "reverify_stale.py", "--apply",
+                 f"--days={stale_days or STALE_DEFAULT_DAYS}", f"--limit={STALE_LIMIT}"]]
     return []
+
+
+def build_plan(only: list[str], skip: list[str], stale_days: int | None = None) -> list[str]:
+    """The ordered list of steps to run. OPTIONAL steps (stale) are excluded unless
+    explicitly requested — either by passing --stale-days or by naming them in --only."""
+    def wanted(s: str) -> bool:
+        if only:
+            return s in only
+        return s not in OPTIONAL or stale_days is not None
+    return [s for s in STEPS if wanted(s) and s not in skip]
 
 
 def run_cmd(cmd: list[str], report_lines: list[str]) -> int:
@@ -270,6 +298,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="preflight + plan only, spend $0")
     ap.add_argument("--budget", type=float, default=budget.DEFAULT_CAP, help="hard cap in USD (default 50)")
     ap.add_argument("--since-days", type=int, help="override the detected last pull")
+    ap.add_argument("--stale-days", type=int, default=None,
+                    help=f"ALSO re-verify published rows whose last_verified_date is older than N days "
+                         f"(default {STALE_DEFAULT_DAYS} when the flag is given). Off unless passed.")
     ap.add_argument("--skip", default="", help="comma list of steps to skip")
     ap.add_argument("--only", default="", help="comma list of steps to run (others skipped)")
     ap.add_argument("--cron", action="store_true", help="print a weekly schedule line and exit")
@@ -318,7 +349,7 @@ def main():
     # Plan
     only = [s for s in args.only.split(",") if s]
     skip = [s for s in args.skip.split(",") if s]
-    plan = [s for s in STEPS if (not only or s in only) and s not in skip]
+    plan = build_plan(only, skip, args.stale_days)
     rep.append("\n## Plan\n\n| step | runnable | est. cost |\n|---|---|---|")
     total_est = 0.0
     print("\nPlan:")
@@ -350,7 +381,7 @@ def main():
             rep.append(f"- ⏭ **{s}** skipped: only ${budget.remaining():.2f} left (needs ~${est:.2f})"); continue
         log(f"--- step {s} (est ${est:.2f}, ${budget.remaining():.2f} left)")
         t0 = time.time(); rcs = []
-        for cmd in commands(s, since_days, last_pull):
+        for cmd in commands(s, since_days, last_pull, args.stale_days):
             rcs.append(run_cmd(cmd, rep))
         if s == "social" and apify_before:
             after = budget.apify_usage_usd(ENV["APIFY_TOKEN"])
