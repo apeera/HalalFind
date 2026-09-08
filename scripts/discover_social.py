@@ -365,6 +365,8 @@ def scrape_tiktok(hashtags: list, per_tag: int) -> list[dict]:
             "shouldDownloadComments": True,
             "commentsPerPost": 30,
         })
+    except budget.BudgetExceeded:
+        raise                      # a budget stop is not a scrape failure — let main() handle it
     except Exception as e:
         print(f"  TikTok scrape failed: {e}")
         return []
@@ -385,6 +387,8 @@ def scrape_tiktok_accounts(accounts: list, per_account: int) -> list[dict]:
             "shouldDownloadComments": True,
             "commentsPerPost": 30,
         })
+    except budget.BudgetExceeded:
+        raise
     except Exception as e:
         print(f"  TikTok account scrape failed: {e}")
         return []
@@ -404,6 +408,8 @@ def scrape_instagram(hashtags: list, per_tag: int) -> list[dict]:
                 "resultsType": "posts",
                 "addParentData": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Instagram '{tag}' failed: {e}")
             continue
@@ -426,6 +432,8 @@ def scrape_instagram_accounts(accounts: list, per_account: int) -> list[dict]:
                 "resultsLimit": per_account,
                 "addParentData": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Instagram account '{user}' failed: {e}")
             continue
@@ -460,6 +468,8 @@ def scrape_facebook(queries: list, per_query: int) -> list[dict]:
                 "maxPosts": per_query,
                 "recentPosts": True,
             })
+        except budget.BudgetExceeded:
+            raise
         except Exception as e:
             print(f"  Facebook '{q}' failed: {e}")
             continue
@@ -1030,20 +1040,29 @@ def main():
     no_accounts = "--no-accounts" in sys.argv   # skip creator-account pulls
     no_broad = "--no-broad" in sys.argv         # skip the broad #halal+#chicago scan
     posts = []
-    if tiktok_only or not only:
-        posts += scrape_tiktok(TIKTOK_HASHTAGS, per_tag)
-        if not no_accounts:
-            posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
-        if not no_broad:
-            posts += scrape_broad_and("tiktok", per_tag)
-    if instagram_only or not only:
-        posts += scrape_instagram(INSTAGRAM_HASHTAGS, per_tag)
-        if not no_accounts:
-            posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
-        if not no_broad:
-            posts += scrape_broad_and("instagram", per_tag)
-    if facebook_only or (not only and not no_facebook):
-        posts += scrape_facebook(FACEBOOK_QUERIES, per_tag)
+    budget_stopped = False   # any budget stop → exit 3 so refresh_data.py shows ⚠️, not ✅
+    try:
+        if tiktok_only or not only:
+            posts += scrape_tiktok(TIKTOK_HASHTAGS, per_tag)
+            if not no_accounts:
+                posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
+            if not no_broad:
+                posts += scrape_broad_and("tiktok", per_tag)
+        if instagram_only or not only:
+            posts += scrape_instagram(INSTAGRAM_HASHTAGS, per_tag)
+            if not no_accounts:
+                posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
+            if not no_broad:
+                posts += scrape_broad_and("instagram", per_tag)
+        if facebook_only or (not only and not no_facebook):
+            posts += scrape_facebook(FACEBOOK_QUERIES, per_tag)
+    except budget.BudgetExceeded as e:
+        budget_stopped = True
+        print(f"\nBUDGET STOP during scrape: {e}")
+        if not posts:
+            print("Nothing was scraped before the cap — stopping (no leads this run).")
+            sys.exit(3)
+        print(f"Continuing with the {len(posts)} posts collected before the cap.")
 
     # Optional date cutoff (e.g. --since-days 730 for ~2 years). Posts without a
     # parseable timestamp are KEPT (better to over-include than silently drop).
@@ -1075,6 +1094,7 @@ def main():
             result = process_post(post, use_llm, audio=audio, verify=verify)
         except budget.BudgetExceeded as e:
             # Post NOT marked seen — it is re-processed on the next (funded) run.
+            budget_stopped = True
             print(f"\nBUDGET STOP after {i} posts: {e}")
             break
         if url:
@@ -1090,6 +1110,8 @@ def main():
         print(f"\nSkipped {skipped} already-seen posts (from past runs).")
     if not new_rows:
         print("No NEW halal leads this run.")
+        if budget_stopped:
+            sys.exit(3)
         return
 
     ready = sum(1 for r in new_rows if r["flag"] == "ready")
@@ -1108,6 +1130,9 @@ def main():
         print(f"  {ws} web searches. TOTAL Claude: ${total:.3f} "
               f"(+ ~$0.25 Apify scrape, not billed here)")
     print("\nNext: review the CSV, set approved=yes on good rows, then import_csv.py")
+    if budget_stopped:
+        print("Run ended early on the budget cap — re-run when funded to finish.")
+        sys.exit(3)
 
 
 if __name__ == "__main__":

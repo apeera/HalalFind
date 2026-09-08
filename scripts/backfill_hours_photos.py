@@ -4,7 +4,8 @@ backfill_hours_photos.py — hours + one hero photo for every PUBLISHED listing.
 
 Google Places API (New, v1) per published restaurant:
   1. missing google_place_id -> searchText with an id-only field mask (free tier)
-  2. Place Details, fieldMask = regularOpeningHours,photos (Pro SKU; 5k/mo free)
+  2. Place Details, fieldMask = regularOpeningHours,photos (regularOpeningHours is an
+     Enterprise-SKU field → billed at the Enterprise rate, ~$0.020)
   3. first photo -> media (maxWidthPx=800) -> RE-HOSTED in the Supabase
      'restaurant-photos' bucket. The app must never load Google photo-media
      URLs directly (they embed the API key); we store OUR public URL +
@@ -59,12 +60,12 @@ def find_place_id(name, address):
 
 
 def place_details(place_id):
-    budget.reserve("places", budget.PRICES["places_details_pro"])   # hours+photos = Pro SKU
+    budget.reserve("places", budget.PRICES["places_details_enterprise"])  # regularOpeningHours = Enterprise SKU
     r = _retry(lambda: requests.get(
         f"https://places.googleapis.com/v1/places/{place_id}",
         headers={"X-Goog-Api-Key": GK,
                  "X-Goog-FieldMask": "regularOpeningHours,photos"}, timeout=30))
-    budget.charge("places", budget.PRICES["places_details_pro"],
+    budget.charge("places", budget.PRICES["places_details_enterprise"],
                   f"details {place_id[:20]}", enforce=False)
     return r.json() if r is not None and r.status_code == 200 else None
 

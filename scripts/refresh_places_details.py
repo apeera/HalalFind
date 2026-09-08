@@ -2,7 +2,8 @@
 """
 refresh_places_details.py — keep every PUBLISHED listing current in ONE Places call per row.
 
-Per row, Place Details (Pro SKU, ~$0.017) with a single field mask gives us:
+Per row, Place Details (Enterprise SKU, ~$0.020 — regularOpeningHours/websiteUri/
+nationalPhoneNumber are Enterprise fields) with a single field mask gives us:
   * businessStatus     → CLOSED_PERMANENTLY flags `is_closed=true` (app hides it; the row,
                          its favorites, and its halal verdict are preserved). OPERATIONAL
                          clears a stale flag. CLOSED_TEMPORARILY is noted, not hidden.
@@ -70,14 +71,22 @@ def fetch_rows(with_closed: bool) -> list:
     cols = "id,name,address,google_place_id,cuisine_type,website,phone,hours"
     if with_closed:
         cols += ",is_closed"
-    params = {"select": cols, "order": "name", "limit": "2000"}
-    if not ALL:
-        params["halal_status"] = "in.(fully_halal,partial_halal)"
-    r = requests.get(f"{URL}/rest/v1/restaurants", headers=HR, params=params, timeout=40)
-    if r.status_code == 400 and with_closed:
-        return None   # column missing → caller retries without it
-    r.raise_for_status()
-    return r.json()
+    rows, offset, page = [], 0, 1000
+    while True:
+        # Paged with a STABLE order (id) — an unordered/unpaged 2000-row cap silently
+        # truncated the DB once it grew past it.
+        params = {"select": cols, "order": "id", "limit": str(page), "offset": str(offset)}
+        if not ALL:
+            params["halal_status"] = "in.(fully_halal,partial_halal)"
+        r = requests.get(f"{URL}/rest/v1/restaurants", headers=HR, params=params, timeout=40)
+        if r.status_code == 400 and with_closed:
+            return None   # column missing → caller retries without it
+        r.raise_for_status()
+        batch = r.json()
+        rows += batch
+        if len(batch) < page:
+            return rows
+        offset += page
 
 
 def find_place_id(name, address):
@@ -93,16 +102,37 @@ def find_place_id(name, address):
 
 
 def place_details(pid):
-    budget.reserve("places", budget.PRICES["places_details_pro"])
+    # FIELD_MASK carries regularOpeningHours/websiteUri/nationalPhoneNumber → Enterprise SKU.
+    budget.reserve("places", budget.PRICES["places_details_enterprise"])
     r = _retry(lambda: requests.get(f"https://places.googleapis.com/v1/places/{pid}",
                                     headers={"X-Goog-Api-Key": GK, "X-Goog-FieldMask": FIELD_MASK},
                                     timeout=30))
-    budget.charge("places", budget.PRICES["places_details_pro"], f"refresh {pid[:20]}", enforce=False)
+    budget.charge("places", budget.PRICES["places_details_enterprise"], f"refresh {pid[:20]}", enforce=False)
     if r is None:
         return None
     if r.status_code == 404:
         return {"_gone": True}
     return r.json() if r.status_code == 200 else None
+
+
+def norm_periods(periods) -> list:
+    """Places API (New) is proto3 JSON: default-valued fields are OMITTED, so an opening
+    point can arrive as {"hour": 9} with day/minute missing. The iOS decoder requires
+    day/hour/minute ints and ONE bad row fails decoding of the whole restaurants array,
+    so fill the defaults back in here. Periods without an "open" are undecodable → dropped."""
+    out = []
+    for p in periods or []:
+        if not isinstance(p, dict):
+            continue
+        op = p.get("open")
+        if not isinstance(op, dict):
+            continue
+        norm = {"open": {k: int(op.get(k, 0) or 0) for k in ("day", "hour", "minute")}}
+        cl = p.get("close")
+        if isinstance(cl, dict):
+            norm["close"] = {k: int(cl.get(k, 0) or 0) for k in ("day", "hour", "minute")}
+        out.append(norm)
+    return out
 
 
 def build_patch(row: dict, det: dict, has_closed_col: bool) -> tuple[dict, list]:
@@ -138,9 +168,11 @@ def build_patch(row: dict, det: dict, has_closed_col: bool) -> tuple[dict, list]
 
     hrs = det.get("regularOpeningHours")
     if hrs and hrs.get("periods"):
-        new_hours = {"periods": hrs.get("periods", []),
+        new_hours = {"periods": norm_periods(hrs.get("periods")),
                      "weekdayDescriptions": hrs.get("weekdayDescriptions", [])}
-        if new_hours != (row.get("hours") or {}):
+        # Compare the NORMALISED structure with what is stored — a row stored before
+        # normalisation differs and gets repaired.
+        if new_hours["periods"] and new_hours != (row.get("hours") or {}):
             patch["hours"] = new_hours; changes.append("hours")
 
     if not row.get("website") and det.get("websiteUri"):
@@ -165,7 +197,7 @@ def main():
     todo = [r for r in rows if f"{TODAY} {r['id']}" not in done]
     if LIMIT:
         todo = todo[:LIMIT]
-    est = len(todo) * budget.PRICES["places_details_pro"]
+    est = len(todo) * budget.PRICES["places_details_enterprise"]
     print(f"{len(rows)} rows | {len(todo)} to refresh | est ${est:.2f} | "
           f"{'APPLY' if APPLY else 'DRY-RUN'} | {budget.format_summary().splitlines()[0]}")
 
@@ -204,17 +236,23 @@ def main():
             if "reopened→visible" in changes: stats["reopened"] += 1
             if any(c.startswith("cuisine=") for c in changes): stats["cuisine"] += 1
             if "hours" in changes: stats["hours"] += 1
+            settled = False   # only a finished row may be marked done
             if not patch:
                 stats["nochange"] += 1
+                settled = True
             elif APPLY:
                 pr = requests.patch(f"{URL}/rest/v1/restaurants?id=eq.{r['id']}", headers=HW,
                                     json=patch, timeout=20)
                 if pr.status_code in (200, 204):
                     stats["patched"] += 1
+                    settled = True
                 else:
                     stats["failed"] += 1; print(f"    !! patch {pr.status_code}: {pr.text[:120]}")
-            with open(DONE, "a") as f:
-                f.write(f"{TODAY} {r['id']}\n")
+            # A DRY-RUN must never write the done-file (it would make the follow-up
+            # --apply run a silent no-op), and neither may a FAILED patch.
+            if APPLY and settled:
+                with open(DONE, "a") as f:
+                    f.write(f"{TODAY} {r['id']}\n")
             time.sleep(0.12)
 
     print(f"\n{json.dumps(stats)}\nlog: {OUT}")

@@ -20,8 +20,10 @@ Usage:
     python3 import_restaurants.py --reset --i-am-sure   # wipe + reseed (destructive)
 
 --new-only (the mode refresh_data.py uses):
-  * searches as usual (cheap), then drops every google_place_id already in the DB
-    BEFORE paying for Place Details, so a monthly re-run costs ~$3, not ~$15.
+  * searches as usual (cheap), then drops every place already in the DB — by
+    google_place_id AND by normalised (name, address), which catches the CSV/firsthand
+    rows that have no place id — BEFORE paying for Place Details, so a monthly re-run
+    costs ~$3, not ~$15.
   * inserts with `resolution=ignore-duplicates` — it can NEVER overwrite a row that
     a human/verifier already judged (the legacy merge-duplicates upsert did exactly
     that: it would have reset audited verdicts back to keyword guesses).
@@ -33,6 +35,7 @@ Usage:
 
 import os
 import re
+import csv
 import sys
 import time
 import requests
@@ -392,16 +395,21 @@ def _search_suburb(query: str, lat: float, lng: float, radius: float,
     }
     if page_token:
         body["pageToken"] = page_token
+    budget.reserve("places", budget.PRICES["places_text_search_pro"])
     r = requests.post(f"{PLACES_BASE}:searchText", headers=headers, json=body)
+    budget.charge("places", budget.PRICES["places_text_search_pro"], f"suburb {query[:40]}", enforce=False)
     r.raise_for_status()
     return r.json()
 
 
 # ── Collection ────────────────────────────────────────────────────────────────
 
-def collect_all_places() -> list:
+def collect_all_places(sink: Optional[list] = None) -> list:
+    """Pass `sink` to keep the places found so far when a budget.BudgetExceeded
+    aborts the search half-way: the caller owns the list and still has the partial
+    haul after the exception propagates."""
     seen_ids   = set()
-    all_places = []
+    all_places = sink if sink is not None else []
 
     # Dedicated halal_restaurant type search first — Google's own classification
     print("  Searching: [Google halal_restaurant type — Chicago]")
@@ -588,19 +596,43 @@ def truncate_restaurants() -> None:
         sys.exit(1)
 
 
-def fetch_existing_place_ids() -> set:
-    """Every google_place_id already in the DB (paged, so >1000 rows is fine)."""
+# Name/address normalisation — identical to scripts/auto_import_reel_leads.py so both
+# dedupe paths agree on what "the same restaurant" means.
+def nn(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def na(s: str) -> str:
+    s = (s or "").lower()
+    s = re.sub(r",?\s*usa$", "", s)
+    return re.sub(r"[^a-z0-9]", "", s)[:14]
+
+
+def fetch_existing_place_ids() -> tuple[set, set, set]:
+    """Identity of every row already in the DB, paged (so >1000 rows is fine) and
+    ORDERED (an unordered paged read can repeat/skip rows and silently drop ids).
+
+    Returns (place_ids, names, (name, address) keys). Rows imported from CSV/firsthand
+    have NO google_place_id, so id-only dedupe would re-insert them as duplicates."""
     headers = {"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"}
-    ids, offset, page = set(), 0, 1000
+    ids, names, keys = set(), set(), set()
+    offset, page = 0, 1000
     while True:
         r = requests.get(f"{SUPABASE_URL}/rest/v1/restaurants",
-                         headers=headers, params={"select": "google_place_id",
+                         headers=headers, params={"select": "google_place_id,name,address",
+                                                  "order": "google_place_id,id",
                                                   "limit": page, "offset": offset}, timeout=40)
         r.raise_for_status()
         rows = r.json()
-        ids.update(x["google_place_id"] for x in rows if x.get("google_place_id"))
+        for x in rows:
+            if x.get("google_place_id"):
+                ids.add(x["google_place_id"])
+            n = nn(x.get("name"))
+            if n:
+                names.add(n)
+                keys.add((n, na(x.get("address"))))
         if len(rows) < page:
-            return ids
+            return ids, names, keys
         offset += page
 
 
@@ -664,13 +696,31 @@ def main():
         time.sleep(5)
 
     print("Step 1: Collecting places from Google...")
-    places = collect_all_places()
+    places = []
+    try:
+        collect_all_places(sink=places)
+    except budget.BudgetExceeded as e:
+        print(f"\n  BUDGET STOP during search: {e}")
+        print(f"  Continuing with the {len(places)} places collected before the cap.")
 
     if new_only:
-        existing = fetch_existing_place_ids()
+        existing_ids, existing_names, existing_keys = fetch_existing_place_ids()
         before = len(places)
-        places = [p for p in places if p.get("id") not in existing]
-        print(f"  --new-only: {before} found, {len(existing)} already in DB → {len(places)} NEW to detail/insert")
+        places = [p for p in places if p.get("id") not in existing_ids]
+        # Name/address dedupe too — and BEFORE Place Details, so a duplicate never
+        # costs a detail call. Uses only fields the search response already returned.
+        kept, by_name = [], 0
+        for p in places:
+            n = nn((p.get("displayName") or {}).get("text", ""))
+            a = na(p.get("formattedAddress", ""))
+            if n and ((n, a) in existing_keys or n in existing_names):
+                by_name += 1
+                continue
+            kept.append(p)
+        places = kept
+        print(f"  --new-only: {before} found, {len(existing_ids)} place ids already in DB → "
+              f"{len(places)} NEW to detail/insert "
+              f"({by_name} skipped as name/address duplicates of rows without a place id)")
         if not places:
             print("\nNo new places. Done.")
             return
@@ -733,9 +783,15 @@ def main():
     print(f"\nStep 3: {'Inserting NEW' if new_only else 'Upserting'} {total} restaurants to Supabase...")
     upsert_to_supabase(records, insert_only=new_only)
     if new_only:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places_new_leads.csv"), "a") as f:
+        leads = os.path.join(os.path.dirname(os.path.abspath(__file__)), "places_new_leads.csv")
+        newfile = not os.path.exists(leads) or os.path.getsize(leads) == 0
+        with open(leads, "a", newline="") as f:
+            w = csv.writer(f)   # proper quoting/escaping — names carry commas and quotes
+            if newfile:
+                w.writerow(["date", "name", "address", "google_place_id", "notes"])
             for rec in records:
-                f.write(f'{today},"{rec["name"]}","{rec["address"]}",{rec["google_place_id"]},"{(rec["notes"] or "")[:140]}"\n')
+                w.writerow([today, rec["name"], rec["address"], rec["google_place_id"],
+                            (rec["notes"] or "")[:140]])
         print("  Logged to places_new_leads.csv. Next: python3 verify_new_listings.py --apply")
     print(budget.format_summary())
 
