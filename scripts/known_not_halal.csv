@@ -16,3 +16,4 @@ Frontera Grill,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify 
 Sinya Mediterranean,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
 Nando's PERi-PERi
 Aba
+Magic Pepper,"8502 W Golf Rd, Niles, IL 60714, USA","web-verified not halal 2026-09-08: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-08
