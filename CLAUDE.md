@@ -412,11 +412,11 @@ enum Config {
 - [ ] **Saved-tab map view** — toggle on the Saved tab showing all saved spots as pins (founder request 2026-07-20, v2; pairs with user-created lists below).
 - [ ] **User-created lists ("Want to go" + custom lists)** — beyond single favorites: named, reorderable lists ("Want to go", "Date night", "Best biryani") — Beli's core loop and a virality driver if shareable. Store in `user_lists` + `user_list_items` (RLS: users own their rows). Complements the existing favorites, the planned **Visit History** check-in below, and **Trip Planner**.
 - [ ] **Trip Planner** — let users build a halal-friendly itinerary (e.g. "halal day in Chicago"). UI: list of stops, map overview, share sheet. Store in `user_trips` Supabase table. Premium feature.
-- [ ] **Restaurant Roulette** — "Surprise me" button that picks a random restaurant from the current filtered results and presents it full-screen with a spin animation. Free feature, good virality.
+- [x] **Restaurant Roulette** — DONE, shipped in 1.0 (`Views/Premium/RouletteView.swift`, SurpriseMeFAB on map+list). Free, not premium-gated.
 - [ ] **Visit History** — heart → check-in flow. Store visits in `user_visits` Supabase table. Show in Profile tab. Premium feature.
 - [ ] **Swipe-to-favorite** on list rows — swipe right → heart fills, Supabase call fires in background.
 - [x] **Map clustering** — DONE 2026-07-03 via camera-aware grid-thinning (`MapClustering.swift` — SwiftUI Map has no native MKClusterAnnotation). Neutral count bubbles (never imply a status), tap-to-zoom, pins uncluster below ~0.012° span; selected pin never swallowed.
-- [ ] **Empty states** — add `ContentUnavailableView` for: empty search results, empty Saved list (already has basic one), no location permission on map.
+- [x] **Empty states** — mostly DONE (List + Saved use ContentUnavailableView). Remaining: no-location state on the map.
 
 ### 🟢 Data Quality Improvements
 - [x] ~~**Yelp Fusion API**~~ — DEAD. Yelp killed the free tier (cheapest $229/mo as of 2026-06). Don't use. Removed `discover_yelp.py`.
