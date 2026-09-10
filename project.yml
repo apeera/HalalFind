@@ -31,6 +31,13 @@ targets:
         # nothing. Keep the file on disk for local reference; just don't ship it.
         excludes:
           - Services/AnthropicKeys.swift
+          # Dev-tool config must never ship inside the app bundle. Without this
+          # exclude, xcodegen bundled HalalFind/.claude/settings.local.json as
+          # an app RESOURCE (present in every archive July→1.0 build 13; the
+          # file was benign — a 60-byte Claude Code permissions JSON — but the
+          # class of bug is not). Found by the v1.1 worktree build 2026-09-09.
+          - ".claude"
+          - ".claude/**"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.halalapp.halalfind
