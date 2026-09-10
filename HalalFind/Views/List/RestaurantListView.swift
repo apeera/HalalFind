@@ -3,9 +3,15 @@ import SwiftUI
 struct RestaurantListView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(LocationService.self) private var locationService
+    @Environment(AuthService.self) private var auth
     @Binding var showFindMyMeal: Bool
     @Binding var showSubmit: Bool
     @Binding var showSurpriseMe: Bool
+    /// Guests who swipe to save get the same prompt the heart button shows.
+    @State private var showAuthPrompt = false
+    /// Rows are Buttons, not NavigationLinks: a List NavigationLink would add a
+    /// disclosure chevron the rest of this design doesn't use.
+    @State private var selectedRestaurant: Restaurant?
 
     private var sorted: [Restaurant] {
         let results = store.filteredRestaurants
@@ -27,61 +33,17 @@ struct RestaurantListView: View {
             } else if sorted.isEmpty {
                 emptyState
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        Section(header: quickFilterBar) {
-                            // AI banner
-                            Button { showFindMyMeal = true } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "wand.and.stars")
-                                        .font(.system(size: 18))
-                                        .foregroundStyle(.purple)
-                                    Text("What are you in the mood for?")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 12)
-                                .background(Color.purple.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-                                .padding(.horizontal, 16)
-                                .padding(.top, 12)
-                            }
-                            .buttonStyle(PressScaleStyle())
-
-                            summaryRow
-                                .padding(.horizontal, 16)
-                                .padding(.top, 8)
-                                .padding(.bottom, 4)
-
-                            ForEach(sorted) { restaurant in
-                                NavigationLink(destination: RestaurantDetailView(restaurant: restaurant)) {
-                                    RestaurantRowView(
-                                        restaurant: restaurant,
-                                        distance: locationService.formattedDistance(to: restaurant)
-                                    )
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 12)
-                                    .background(Color(.systemBackground))
-                                }
-                                .buttonStyle(PressScaleStyle())
-
-                                Divider()
-                                    .padding(.leading, 82)
-                            }
-
-                            Spacer(minLength: 24)
-                        }
-                    }
-                }
-                .background(Color(.systemGroupedBackground))
+                restaurantList
             }
         }
         .searchable(text: $store.searchText, prompt: "Search restaurants, cuisines...")
         .refreshable { await store.load() }
+        .navigationDestination(item: $selectedRestaurant) { restaurant in
+            RestaurantDetailView(restaurant: restaurant)
+        }
+        .sheet(isPresented: $showAuthPrompt) {
+            AuthPromptView()
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             if store.usingFallbackData, let message = store.errorMessage {
                 OfflineBanner(message: message) {
@@ -94,6 +56,114 @@ struct RestaurantListView: View {
                 .padding(.trailing, 16)
                 .padding(.bottom, 16)
         }
+    }
+
+    // MARK: - The list
+    //
+    // A real `List` (not a ScrollView + LazyVStack) so rows get native
+    // `.swipeActions`. Row insets/backgrounds/separators are set by hand to keep
+    // the previous look: 16pt gutters, rows on systemBackground over a grouped
+    // background, separators starting at the text column.
+
+    private var restaurantList: some View {
+        List {
+            Section {
+                aiBanner
+                summaryRow
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 4, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+
+                ForEach(sorted) { restaurant in
+                    row(for: restaurant)
+                }
+
+                // Bottom breathing room so the last row clears the Surprise Me FAB.
+                Color.clear
+                    .frame(height: 24)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            } header: {
+                quickFilterBar
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var aiBanner: some View {
+        Button { showFindMyMeal = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "wand.and.stars")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.purple)
+                Text("What are you in the mood for?")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color.purple.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+        }
+        .buttonStyle(PressScaleStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private func row(for restaurant: Restaurant) -> some View {
+        Button {
+            selectedRestaurant = restaurant
+        } label: {
+            // Padding and divider live inside the row (insets zeroed) so the row
+            // is pixel-for-pixel what the old LazyVStack drew: 16pt gutters, 12pt
+            // vertical, hairline starting at the text column.
+            VStack(spacing: 0) {
+                RestaurantRowView(
+                    restaurant: restaurant,
+                    distance: locationService.formattedDistance(to: restaurant)
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+
+                Divider()
+                    .padding(.leading, 82)
+            }
+        }
+        .buttonStyle(PressScaleStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color(.systemBackground))
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            favoriteAction(for: restaurant)
+        }
+    }
+
+    // Same rule as FavoriteButton: signed in → toggle; guest → auth prompt.
+    private func favoriteAction(for restaurant: Restaurant) -> some View {
+        let isFavorited = store.isFavorited(restaurant)
+        return Button {
+            if let userID = auth.currentUserID {
+                Task { await store.toggleFavorite(restaurant, userID: userID) }
+            } else {
+                showAuthPrompt = true
+            }
+        } label: {
+            Label(isFavorited ? "Remove from saved" : "Save restaurant",
+                  systemImage: isFavorited ? "heart.slash.fill" : "heart")
+        }
+        .tint(.hfHalal)
     }
 
     // MARK: - Quick filter chip bar (independent toggles — combinable)
