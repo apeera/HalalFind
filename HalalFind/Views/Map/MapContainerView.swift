@@ -64,8 +64,14 @@ struct MapContainerView: View {
                         Task { await store.load() }
                     }
                 }
-                if locationService.authorizationStatus == .denied {
+                // Informational only — this NEVER asks for permission again
+                // (App Review 5.1.1(iv): the system dialog is the one and only
+                // decision point). It just explains the Chicago default and
+                // links out to Settings.
+                if locationService.authorizationStatus == .denied
+                    || locationService.authorizationStatus == .restricted {
                     LocationDeniedBanner()
+                        .padding(.top, 8)
                 }
                 // The #1 job — "is THIS place halal?" — pinned on the home
                 // screen instead of hiding behind a toolbar icon.
@@ -218,32 +224,42 @@ private struct CompactLegend: View {
 
 // MARK: - Location denied banner
 
-/// Shown when location permission is denied so the map doesn't silently sit on
-/// downtown Chicago with no explanation. One tap opens the app's Settings page.
+/// Shown when location permission is denied or restricted so the map doesn't
+/// silently sit on downtown Chicago with no explanation. It only informs and
+/// links to Settings — it never triggers a permission request, and being a
+/// capsule it leaves the rest of the map free for gestures.
 private struct LocationDeniedBanner: View {
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "location.slash")
-                .font(.footnote)
+                .font(.caption)
                 .foregroundStyle(.secondary)
             Text("Location is off — showing Chicago")
                 .font(.caption)
-                .foregroundStyle(.primary)
-            Spacer(minLength: 8)
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                Link("Enable", destination: url)
-                    .font(.caption.weight(.semibold))
-            }
+                .foregroundStyle(.secondary)
+            Button("Settings", action: openSettings)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.plain)
+                .foregroundStyle(.hfHalal)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color(.separator).opacity(0.4))
-                .frame(height: 0.5)
-        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+        // One element, one action: VoiceOver reads the whole pill and activating
+        // it opens Settings, instead of stopping on three separate fragments.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Location is off. Showing Chicago.")
+        .accessibilityHint("Opens Settings, where you can turn on location for Bismillah Eats")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, openSettings)
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openURL(url)
     }
 }
 
