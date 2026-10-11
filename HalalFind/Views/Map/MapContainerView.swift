@@ -8,6 +8,9 @@ struct MapContainerView: View {
     @Binding var showSurpriseMe: Bool
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
+    /// Lets us place MapKit's own controls (locate-me, compass) in a stack we
+    /// lay out ourselves, so they never collide with the info button.
+    @Namespace private var mapScope
 
     private static let initialSpan = MKCoordinateSpan(latitudeDelta: 0.15, longitudeDelta: 0.15)
     @State private var cameraPosition: MapCameraPosition = .region(
@@ -28,7 +31,7 @@ struct MapContainerView: View {
     }
 
     var body: some View {
-        Map(position: $cameraPosition, selection: $selectedRestaurant) {
+        Map(position: $cameraPosition, selection: $selectedRestaurant, scope: mapScope) {
             ForEach(clusters) { cluster in
                 if let restaurant = cluster.single {
                     Annotation(restaurant.name, coordinate: cluster.coordinate, anchor: .bottom) {
@@ -53,8 +56,6 @@ struct MapContainerView: View {
         // verified green/orange status pins at city zoom.
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControls {
-            MapCompass()
-            MapUserLocationButton()
             MapScaleView()
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -92,15 +93,26 @@ struct MapContainerView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            Button { showLegend = true } label: {
-                Image(systemName: "info.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
+            // One column for every top-right control. MapKit used to place the
+            // locate-me button here on its own, so it sat half-under the info
+            // button; rendering it via the map scope lets us stack them cleanly.
+            VStack(spacing: 8) {
+                MapUserLocationButton(scope: mapScope)
                     .frame(width: 44, height: 44)
                     .background(.regularMaterial, in: Circle())
+                    .clipShape(Circle())
                     .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                MapCompass(scope: mapScope)
+                Button { showLegend = true } label: {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                }
+                .accessibilityLabel("What the colors mean")
             }
-            .accessibilityLabel("What the colors mean")
             .padding(.trailing, 12)
             .padding(.top, 60)
         }
@@ -133,6 +145,7 @@ struct MapContainerView: View {
             }
         }
         .animation(.hfSpring, value: selectedRestaurant)
+        .mapScope(mapScope)
         .sheet(isPresented: $showLegend) {
             HalalLegendView()
                 .presentationDetents([.medium])
