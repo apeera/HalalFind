@@ -8,6 +8,9 @@ struct MapContainerView: View {
     @Binding var showSurpriseMe: Bool
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
+    /// Lets us place MapKit's own controls (locate-me, compass) in a stack we
+    /// lay out ourselves, so they never collide with the info button.
+    @Namespace private var mapScope
 
     private static let initialSpan = MKCoordinateSpan(latitudeDelta: 0.15, longitudeDelta: 0.15)
     @State private var cameraPosition: MapCameraPosition = .region(
@@ -28,7 +31,7 @@ struct MapContainerView: View {
     }
 
     var body: some View {
-        Map(position: $cameraPosition, selection: $selectedRestaurant) {
+        Map(position: $cameraPosition, selection: $selectedRestaurant, scope: mapScope) {
             ForEach(clusters) { cluster in
                 if let restaurant = cluster.single {
                     Annotation(restaurant.name, coordinate: cluster.coordinate, anchor: .bottom) {
@@ -53,8 +56,6 @@ struct MapContainerView: View {
         // verified green/orange status pins at city zoom.
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControls {
-            MapCompass()
-            MapUserLocationButton()
             MapScaleView()
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -64,8 +65,14 @@ struct MapContainerView: View {
                         Task { await store.load() }
                     }
                 }
-                if locationService.authorizationStatus == .denied {
+                // Informational only — this NEVER asks for permission again
+                // (App Review 5.1.1(iv): the system dialog is the one and only
+                // decision point). It just explains the Chicago default and
+                // links out to Settings.
+                if locationService.authorizationStatus == .denied
+                    || locationService.authorizationStatus == .restricted {
                     LocationDeniedBanner()
+                        .padding(.top, 8)
                 }
                 // The #1 job — "is THIS place halal?" — pinned on the home
                 // screen instead of hiding behind a toolbar icon.
@@ -86,15 +93,26 @@ struct MapContainerView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            Button { showLegend = true } label: {
-                Image(systemName: "info.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
+            // One column for every top-right control. MapKit used to place the
+            // locate-me button here on its own, so it sat half-under the info
+            // button; rendering it via the map scope lets us stack them cleanly.
+            VStack(spacing: 8) {
+                MapUserLocationButton(scope: mapScope)
                     .frame(width: 44, height: 44)
                     .background(.regularMaterial, in: Circle())
+                    .clipShape(Circle())
                     .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                MapCompass(scope: mapScope)
+                Button { showLegend = true } label: {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                }
+                .accessibilityLabel("What the colors mean")
             }
-            .accessibilityLabel("What the colors mean")
             .padding(.trailing, 12)
             .padding(.top, 60)
         }
@@ -127,6 +145,7 @@ struct MapContainerView: View {
             }
         }
         .animation(.hfSpring, value: selectedRestaurant)
+        .mapScope(mapScope)
         .sheet(isPresented: $showLegend) {
             HalalLegendView()
                 .presentationDetents([.medium])
@@ -218,32 +237,42 @@ private struct CompactLegend: View {
 
 // MARK: - Location denied banner
 
-/// Shown when location permission is denied so the map doesn't silently sit on
-/// downtown Chicago with no explanation. One tap opens the app's Settings page.
+/// Shown when location permission is denied or restricted so the map doesn't
+/// silently sit on downtown Chicago with no explanation. It only informs and
+/// links to Settings — it never triggers a permission request, and being a
+/// capsule it leaves the rest of the map free for gestures.
 private struct LocationDeniedBanner: View {
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "location.slash")
-                .font(.footnote)
+                .font(.caption)
                 .foregroundStyle(.secondary)
             Text("Location is off — showing Chicago")
                 .font(.caption)
-                .foregroundStyle(.primary)
-            Spacer(minLength: 8)
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                Link("Enable", destination: url)
-                    .font(.caption.weight(.semibold))
-            }
+                .foregroundStyle(.secondary)
+            Button("Settings", action: openSettings)
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.plain)
+                .foregroundStyle(.hfHalal)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color(.separator).opacity(0.4))
-                .frame(height: 0.5)
-        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.1), radius: 6, y: 2)
+        // One element, one action: VoiceOver reads the whole pill and activating
+        // it opens Settings, instead of stopping on three separate fragments.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Location is off. Showing Chicago.")
+        .accessibilityHint("Opens Settings, where you can turn on location for Bismillah Eats")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, openSettings)
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openURL(url)
     }
 }
 

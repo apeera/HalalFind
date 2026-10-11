@@ -402,6 +402,16 @@ def run_steps(plan, stats, since_days, last_pull, args, rep, apify_before):
         missing = [k for k in NEEDS[s] if not ENV[k]]
         if missing:
             log(f"SKIP {s}: missing {', '.join(missing)}"); rep.append(f"- ⏭ **{s}** skipped: missing {', '.join(missing)}"); continue
+        if s == "social" and apify_before and apify_before.get("limit"):
+            room = apify_before["limit"] - apify_before["used"]
+            if room < 1.0:
+                # Without this guard, a credit-dry Apify month burns ~$11 of
+                # ledger cap in seconds on doomed actor calls (2026-09-13 run):
+                # each chunk reserves+charges its estimate, every call 403s,
+                # and the billed-delta reconcile never lowers the ledger.
+                log(f"SKIP social: Apify has ${room:.2f} of monthly credit left (needs ~$3+) — resumes after the monthly reset or a top-up")
+                rep.append(f"- ⏭ **social** skipped: Apify credit ${room:.2f} left this month — no ledger burned on doomed calls")
+                continue
         est = estimate(s, stats, since_days)
         if budget.remaining() < min(est, 2.0):
             log(f"SKIP {s}: ${budget.remaining():.2f} left, step needs ~${est:.2f}")

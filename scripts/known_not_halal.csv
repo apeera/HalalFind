@@ -16,3 +16,22 @@ Frontera Grill,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify 
 Sinya Mediterranean,,CLAUDE.md Do-Not-Add false positive (pork/no-halal); web-verify hallucinated halal,manual_audit,2026-06-20
 Nando's PERi-PERi
 Aba
+Magic Pepper,"8502 W Golf Rd, Niles, IL 60714, USA","web-verified not halal 2026-09-08: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-08
+NAIA,"300 N La Salle Dr, Chicago, IL 60654, USA","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+avec River North,"141 W Erie St, Chicago, IL 60654, USA","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+Dēliz Italian Steakhouse,"1840 W North Ave, Chicago, IL 60622, USA","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+Pochos,"1727 W 18th St, Chicago, IL 60608, USA","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+RPM Italian,"52 W Illinois St, Chicago, IL 60654, USA","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+Sushi Payce,"1417 West Fullerton Avenue, Chicago, IL 60614",web-verified not halal 2026-09-09: no grounded halal item (item=Ribeye Teriyaki (grilled ribeye steak with house-ma,web_verify,2026-09-09
+Taco Maya,"8610 West Golf Road, Niles, IL 60016","web-verified not halal 2026-09-09: no grounded halal item (item=chicken tikka, chicken tinga, grilled chicken, ev=c",web_verify,2026-09-09
+Taco Maya,"3053 North Ashland Avenue, Chicago, IL 60657","web-verified not halal 2026-09-09: no grounded halal item (item=chicken tikka, chicken tinga, grilled chicken, ev=v",web_verify,2026-09-09
+Taco Maya,"22 West Ohio Street, Chicago, IL 60654","web-verified not halal 2026-09-09: no grounded halal item (item=chicken tikka taco, chicken tinga taco, grilled chi",web_verify,2026-09-09
+Taco Maya,"2529 North Milwaukee Avenue, Chicago, IL 60647","web-verified not halal 2026-09-09: no grounded halal item (item=chicken tikka, chicken tinga, grilled chicken (hala",web_verify,2026-09-09
+Taco Maya,"365 South Roselle Road, Schaumburg, IL 60193","web-verified not halal 2026-09-09: no grounded halal item (item=chicken tikka, chicken tinga, grilled chicken, ev=v",web_verify,2026-09-09
+Anthony's Pizzeria,"11271 West 159th Street, Orland Park, IL 60467","web-verified not halal 2026-09-09: no grounded halal item (item=chicken and beef (partial menu), ev=owner_or_staff_",web_verify,2026-09-09
+XOCO,"449 North Clark Street, Chicago, IL 60654","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+Leña Brava,"900 West Randolph Street, Chicago, IL 60607","web-verified not halal 2026-09-09: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-09
+La Humita on Wheels,"3466 North Pulaski Road, Chicago, IL 60641","web-verified not halal 2026-09-09: no grounded halal item (item=whole menu, ev=multiple_reviews)",web_verify,2026-09-09
+#Fries,"190 Fox Valley Center Road, Aurora, IL 60504",web-verified not halal 2026-09-09: no grounded halal item (item=Grilled Chicken Sandwich (Halal); Fried Chicken San,web_verify,2026-09-09
+Brown's Chicken,"3949 Oakton Street, Skokie, IL 60076","web-verified not halal 2026-09-09: no grounded halal item (item=fried chicken (leg and thigh), chicken sandwiches, ",web_verify,2026-09-09
+Curry à la Flambè,"462 N Park Blvd #120, Glen Ellyn, IL 60137, USA","web-verified not halal 2026-09-13: no grounded halal item (item=none found, ev=none)",web_verify,2026-09-13
