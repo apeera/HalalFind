@@ -45,6 +45,17 @@ class BudgetTests(unittest.TestCase):
             "server_tool_use": {"web_search_requests": 3}}})
         self.assertAlmostEqual(budget.spent("claude"), 3.0 + 0.03)
 
+    def test_charge_claude_prices_current_models_and_cache_reads(self):
+        # The pipeline runs on Sonnet 5.5 / Haiku 5.5 (2026-10): both must be priced,
+        # and a cache read must bill at 0.1x input so the ledger reflects caching gains.
+        budget.charge_claude("claude-sonnet-5-5", {"usage": {
+            "input_tokens": 1_000_000, "output_tokens": 0,
+            "cache_read_input_tokens": 1_000_000}})
+        self.assertAlmostEqual(budget.spent("claude"), 2.0 + 0.2)
+        budget.charge_claude("claude-haiku-5-5", {"usage": {
+            "input_tokens": 0, "output_tokens": 1_000_000}})
+        self.assertAlmostEqual(budget.spent("claude"), 2.0 + 0.2 + 0.5)
+
     def test_replace_source_reconciles(self):
         budget.charge("apify", 0.35); budget.charge("apify", 0.35)
         budget.replace_source("apify", 0.12)

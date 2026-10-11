@@ -33,7 +33,7 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 AK = os.environ.get("ANTHROPIC_API_KEY")
-SONNET = "claude-sonnet-4-6"
+SONNET = "claude-sonnet-5-5"
 
 # ---- 1. FACT EXTRACTION (model): atomic, observable, no policy ---------------
 FACTS_PROMPT = (
@@ -67,7 +67,8 @@ def _call(prompt, max_uses=4):
         try:
             r = requests.post("https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={"model": SONNET, "max_tokens": 900,
+                json={"model": SONNET, "max_tokens": 2000,   # thinking counts toward max_tokens
+                      "output_config": {"effort": "low"},
                       "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": max_uses}],
                       "messages": [{"role": "user", "content": prompt}]},
                 timeout=150)

@@ -80,6 +80,10 @@ PRICES = {
 }
 # Claude, per-million tokens (input, output). Matches discover_social.PRICES.
 CLAUDE_PRICES = {
+    # Current generation (2026-10). Haiku 5.5 base tier (<=100K-token prompts).
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.0, 10.0),
+    # Previous generation — kept so old ledger notes still price correctly.
     "claude-haiku-4-5-20251001": (1.0, 5.0),
     "claude-sonnet-4-6": (3.0, 15.0),
     "claude-sonnet-4-5": (3.0, 15.0),

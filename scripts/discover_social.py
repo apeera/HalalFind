@@ -166,11 +166,11 @@ def append_csv_row(row: dict):
 
 
 # ── Cost tracking (real billed Claude usage) ─────────────────────────────────
-HAIKU = "claude-haiku-4-5-20251001"
-SONNET = "claude-sonnet-4-6"
+HAIKU = "claude-haiku-5-5"
+SONNET = "claude-sonnet-5-5"
 PRICES = {  # per-million-token USD
-    HAIKU:  {"in": 1.0, "out": 5.0},
-    SONNET: {"in": 3.0, "out": 15.0},
+    HAIKU:  {"in": 0.10, "out": 0.50},
+    SONNET: {"in": 2.0, "out": 10.0},
 }
 WEB_SEARCH_USD = 0.01
 USAGE = []  # (model, usage_dict, web_searches)
@@ -610,7 +610,8 @@ def extract_name_llm(post: dict, transcript: str = "") -> dict | None:
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
-                json={"model": HAIKU, "max_tokens": 300,
+                json={"model": HAIKU, "max_tokens": 1024,   # room for (short) thinking + JSON
+                      "output_config": {"effort": "low"},
                       "messages": [{"role": "user", "content": prompt}]},
                 timeout=40,
             )
@@ -754,7 +755,8 @@ def read_video_onscreen(video_url: str, max_frames: int = 6) -> dict | None:
             "https://api.anthropic.com/v1/messages",
             headers={"x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01",
                      "content-type": "application/json"},
-            json={"model": SONNET, "max_tokens": 500,
+            json={"model": SONNET, "max_tokens": 1500,   # room for (short) thinking + JSON
+                  "output_config": {"effort": "low"},
                   "messages": [{"role": "user", "content": content}]},
             timeout=120)
         if r.status_code != 200:

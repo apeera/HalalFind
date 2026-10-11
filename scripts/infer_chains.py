@@ -67,8 +67,8 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 # Model tiering: cheap model triages brands, strong model makes the per-location call.
-HAIKU_MODEL = "claude-haiku-4-5-20251001"
-SONNET_MODEL = "claude-sonnet-4-6"
+HAIKU_MODEL = "claude-haiku-5-5"
+SONNET_MODEL = "claude-sonnet-5-5"
 
 OUTPUT_FILE = os.path.join(os.path.dirname(__file__), "chain_inference.csv")
 # Checkpoint of every restaurant id already processed (any outcome), so a re-run
@@ -191,8 +191,8 @@ def parse_json_blob(text: str) -> dict | None:
 
 # Per-million-token USD rates. cache_write = 1.25x input, cache_read = 0.1x input.
 PRICES = {
-    HAIKU_MODEL:  {"in": 1.0, "cw": 1.25, "cr": 0.10, "out": 5.0},
-    SONNET_MODEL: {"in": 3.0, "cw": 3.75, "cr": 0.30, "out": 15.0},
+    HAIKU_MODEL:  {"in": 0.10, "cw": 0.125, "cr": 0.01, "out": 0.50},
+    SONNET_MODEL: {"in": 2.0, "cw": 2.50, "cr": 0.20, "out": 10.0},
 }
 WEB_SEARCH_USD = 0.01  # $10 / 1000 searches
 USAGE = []  # list of (model, usage_dict, web_searches)
@@ -277,7 +277,8 @@ def triage_brand(brand_display: str) -> dict | None:
     """Phase 1: cheap Haiku brand-level check. Cached system prompt, small search budget."""
     data = anthropic_post({
         "model": HAIKU_MODEL,
-        "max_tokens": 400,
+        "max_tokens": 1024,   # thinking counts toward max_tokens
+        "output_config": {"effort": "low"},
         "system": [{"type": "text", "text": TRIAGE_SYSTEM,
                     "cache_control": {"type": "ephemeral"}}],
         "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 2}],
@@ -296,7 +297,8 @@ def verify_location_claude(name, address, cuisine, brand_ctx="") -> dict | None:
     )
     data = anthropic_post({
         "model": SONNET_MODEL,
-        "max_tokens": 1024,
+        "max_tokens": 2048,   # thinking counts toward max_tokens
+        "output_config": {"effort": "low"},
         "system": [{"type": "text", "text": SYSTEM_GUIDE,
                     "cache_control": {"type": "ephemeral"}}],
         "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
