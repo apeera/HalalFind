@@ -66,7 +66,7 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
-SONNET_MODEL = "claude-sonnet-4-6"  # supply-chain reasoning + web search
+SONNET_MODEL = "claude-sonnet-5-5"  # supply-chain reasoning + web search
 CLAUDE_MODEL = SONNET_MODEL          # back-compat alias
 
 OUTPUT_FILE = os.path.join(os.path.dirname(__file__), "menu_supply_inference.csv")
@@ -229,7 +229,7 @@ def _menu_prompt(name, address, menu_text) -> str:
 
 
 # Per-million-token USD rates. cache_write = 1.25x input, cache_read = 0.1x input.
-PRICES = {SONNET_MODEL: {"in": 3.0, "cw": 3.75, "cr": 0.30, "out": 15.0}}
+PRICES = {SONNET_MODEL: {"in": 2.0, "cw": 2.50, "cr": 0.20, "out": 10.0}}
 WEB_SEARCH_USD = 0.01  # $10 / 1000 searches
 USAGE = []
 
@@ -341,7 +341,8 @@ def research_claude(name, address, menu_text) -> dict | None:
     user = f"Restaurant: {name}\nAddress: {address}\n\n{menu_block}{instr}"
     payload = {
         "model": SONNET_MODEL,
-        "max_tokens": 4096,   # web_search results + reasoning + JSON; avoid truncation
+        "max_tokens": 8192,   # web_search results + thinking + JSON; avoid truncation
+        "output_config": {"effort": "low"},
         "system": [{"type": "text", "text": MENU_SYSTEM_GUIDE,
                     "cache_control": {"type": "ephemeral"}}],
         "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": max_uses}],

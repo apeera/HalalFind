@@ -21,7 +21,7 @@ URL = os.environ["SUPABASE_URL"]; KEY = os.environ["SUPABASE_SERVICE_KEY"]
 AK = os.environ.get("ANTHROPIC_API_KEY")
 HR = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
 HW = {**HR, "Content-Type": "application/json"}
-SONNET = "claude-sonnet-4-6"
+SONNET = "claude-sonnet-5-5"
 APPLY = "--apply" in sys.argv
 CALLS = "call_sheet_pork_recheck.csv"
 KN = "known_not_halal.csv"
@@ -57,7 +57,8 @@ def strict_verify(name, addr):
         try:
             r = requests.post("https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={"model": SONNET, "max_tokens": 900,
+                json={"model": SONNET, "max_tokens": 2000,   # thinking counts toward max_tokens
+                      "output_config": {"effort": "low"},
                       "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}],
                       "messages": [{"role": "user", "content": prompt}]},
                 timeout=150)

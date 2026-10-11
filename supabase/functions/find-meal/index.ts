@@ -28,8 +28,10 @@
 // ──────────────────────────────────────────────────────────────────────────
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")
-const MODEL = "claude-haiku-4-5-20251001"
-const MAX_TOKENS = 512
+const MODEL = "claude-haiku-5-5"
+// Thinking tokens count toward max_tokens on Haiku 5.5; effort "low" keeps
+// them short, and 1024 leaves room for them plus the picks.
+const MAX_TOKENS = 1024
 const MAX_RESTAURANTS = 150
 const MAX_QUERY_LEN = 300
 
@@ -48,7 +50,8 @@ const RATE_WINDOW_SECONDS = 3600 // 1 hour
 // Global backstop: total AI calls allowed across ALL users per rolling day.
 // Bounds worst-case Claude spend even if the per-user limiter or premium gate
 // were bypassed. At Haiku + 512 max_tokens (~$0.003/call) this caps spend well
-// under budget; raise it deliberately as the user base grows.
+// under budget; raise it deliberately as the user base grows. (Haiku 5.5 is ~10x
+// cheaper per token than the 4.5 figure above, so this is now very conservative.)
 const GLOBAL_DAILY_LIMIT = 5000
 const GLOBAL_WINDOW_SECONDS = 86400 // 24 hours
 const GLOBAL_RATE_KEY = "__global__"
@@ -312,6 +315,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: MAX_TOKENS,
+        output_config: { effort: "low" },
         messages: [{ role: "user", content: prompt }],
       }),
     })
@@ -322,7 +326,10 @@ Deno.serve(async (req: Request) => {
   if (!upstream.ok) return json({ error: "Upstream error" }, 502)
 
   const data = await upstream.json()
-  const text = data?.content?.[0]?.text ?? ""
+  // Read blocks by type: with adaptive thinking the first block can be a
+  // (empty) thinking block, so content[0].text is no longer the answer.
+  const blocks: Array<{ type?: string; text?: string }> = Array.isArray(data?.content) ? data.content : []
+  const text = blocks.filter((b) => b?.type === "text").map((b) => b.text ?? "").join("")
   // Return only structurally-validated, sanitized picks — never raw model text.
   return json({ text: sanitizePicks(text, allowedIds) })
 })

@@ -38,9 +38,9 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW_CSV = os.path.join(HERE, "cuisine_review.csv")
-MODEL = "claude-haiku-4-5-20251001"
+MODEL = "claude-haiku-5-5"
 BATCH = 20
-MAX_TOKENS = 2000
+MAX_TOKENS = 4000   # thinking counts toward max_tokens on Haiku 5.5
 
 # Allowlist. The first block mirrors values already in the DB so proposals blend
 # with existing data instead of widening the vocabulary; the second block is
@@ -184,6 +184,7 @@ def call_claude(api_key, prompt, retries=3):
                 data={
                     "model": MODEL,
                     "max_tokens": MAX_TOKENS,
+                    "output_config": {"effort": "low"},
                     "system": SYSTEM,
                     "messages": [{"role": "user", "content": prompt}],
                 },
