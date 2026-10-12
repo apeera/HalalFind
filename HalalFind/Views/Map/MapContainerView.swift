@@ -58,6 +58,37 @@ struct MapContainerView: View {
         .mapControls {
             MapScaleView()
         }
+        // Top-right control column. This overlay is applied BEFORE the top
+        // safeAreaInset below, so SwiftUI lays it out inside the remaining safe
+        // area: it always starts just under the search bar and whatever banners
+        // are showing, instead of at a fixed offset that the banners overrun.
+        .overlay(alignment: .topTrailing) {
+            VStack(spacing: 8) {
+                // MapKit's locate-me button spins forever while it waits for a
+                // fix that can never arrive when permission is denied, so hide
+                // it then — the "Location is off" banner already links to Settings.
+                if locationService.authorizationStatus != .denied
+                    && locationService.authorizationStatus != .restricted {
+                    MapUserLocationButton(scope: mapScope)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                }
+                MapCompass(scope: mapScope)
+                Button { showLegend = true } label: {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+                }
+                .accessibilityLabel("What the colors mean")
+            }
+            .padding(.trailing, 12)
+            .padding(.top, 8)
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if store.usingFallbackData, let message = store.errorMessage {
@@ -91,30 +122,6 @@ struct MapContainerView: View {
                     ))
                 }
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            // One column for every top-right control. MapKit used to place the
-            // locate-me button here on its own, so it sat half-under the info
-            // button; rendering it via the map scope lets us stack them cleanly.
-            VStack(spacing: 8) {
-                MapUserLocationButton(scope: mapScope)
-                    .frame(width: 44, height: 44)
-                    .background(.regularMaterial, in: Circle())
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
-                MapCompass(scope: mapScope)
-                Button { showLegend = true } label: {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .background(.regularMaterial, in: Circle())
-                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
-                }
-                .accessibilityLabel("What the colors mean")
-            }
-            .padding(.trailing, 12)
-            .padding(.top, 60)
         }
         .overlay(alignment: .bottomLeading) {
             // Always-visible color key so first-time users understand the pins
