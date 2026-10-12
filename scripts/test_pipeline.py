@@ -529,3 +529,35 @@ class NewListingVerifyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SocialResumeTests(unittest.TestCase):
+    """A budget stop after the (paid) Apify scrape must not waste the scrape: the
+    unprocessed posts are checkpointed to a pending file and the next run reads
+    them back instead of scraping again."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.argv = ["discover_social.py"]
+        import discover_social as ds
+        cls.ds = ds
+
+    def setUp(self):
+        self.ds.PENDING_FILE = os.path.join(tempfile.mkdtemp(), "pending.jsonl")
+
+    def test_round_trip_and_clear(self):
+        posts = [{"platform": "tiktok", "url": "https://t/1", "caption": "halal 🍗",
+                  "comments": ["yum"], "likes": 3, "ts": "2026-10-01"},
+                 {"platform": "instagram", "url": "https://i/2", "caption": "", "comments": []}]
+        self.ds.save_pending(posts)
+        self.assertEqual(self.ds.load_pending(), posts)
+        self.ds.save_pending([])          # completion clears the checkpoint
+        self.assertFalse(os.path.exists(self.ds.PENDING_FILE))
+        self.assertEqual(self.ds.load_pending(), [])
+
+    def test_torn_line_is_dropped_not_fatal(self):
+        self.ds.save_pending([{"url": "https://t/1"}, {"url": "https://t/2"}])
+        with open(self.ds.PENDING_FILE, "a") as f:
+            f.write('{"url": "https://t/3", "capt')   # crash mid-write
+        self.assertEqual([p["url"] for p in self.ds.load_pending()],
+                         ["https://t/1", "https://t/2"])

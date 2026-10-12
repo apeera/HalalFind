@@ -68,3 +68,6 @@ graphify-out/
 
 # Supabase CLI temp
 supabase/.temp/
+
+# discover_social.py resume checkpoint — scraped-but-unprocessed posts (regenerable)
+scripts/social_posts_pending.jsonl*
