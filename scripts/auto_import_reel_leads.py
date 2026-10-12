@@ -47,6 +47,14 @@ def load_known_not_halal():
             if r.get("name"): out.add(nn(r["name"]))
     return out
 KNOWN_NOT=load_known_not_halal()
+def is_known_not(n):
+    """Same rule as discover_social.is_known_not_halal: exact match always; substring
+    only for distinctive keys (>=8 chars); short keys ("aba") only as a prefix."""
+    for k in KNOWN_NOT:
+        if not k: continue
+        if k==n or (len(k)>=8 and k in n) or (len(n)>=8 and n in k) or (len(k)<8 and n.startswith(k)):
+            return True
+    return False
 
 def to_calls(rows):
     newf=not os.path.exists(CALLS)
@@ -73,7 +81,7 @@ def main():
         seen.add(key)
         if (nn(nm),na(addr)) in db_keys or nn(nm) in db_names:
             done.add(key); open(DONE,"a").write(key+"\n"); continue
-        if is_grocery(nm) or is_generic(nm) or any(k and (k in nn(nm) or nn(nm) in k) for k in KNOWN_NOT):
+        if is_grocery(nm) or is_generic(nm) or is_known_not(nn(nm)):
             open(DONE,"a").write(key+"\n"); continue
         # THE RULE: publish only if INDEPENDENTLY web-confirmed halal. Else → call list.
         if r.get('web_verified') == 'yes':

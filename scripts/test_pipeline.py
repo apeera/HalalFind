@@ -563,6 +563,46 @@ class SocialResumeTests(unittest.TestCase):
                          ["https://t/1", "https://t/2"])
 
 
+class KnownNotHalalMatchTests(unittest.TestCase):
+    """known_not_halal.csv names are matched by normalized substring. Short names
+    ("Aba" → "aba") must not flag unrelated places ("noonokababchicago"), which
+    produced a false recheck_was_not_halal in the 2026-10-12 run."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.argv = ["discover_social.py"]
+        import discover_social as ds
+        cls.ds = ds
+
+    def setUp(self):
+        self._saved = self.ds.KNOWN_NOT_HALAL
+        self.ds.KNOWN_NOT_HALAL = {self.ds._norm_name(n) for n in
+                                   ["Aba", "Giordano's (E Randolph)", "Brown's Chicken", "#Fries"]}
+
+    def tearDown(self):
+        self.ds.KNOWN_NOT_HALAL = self._saved
+
+    def hit(self, name):
+        return self.ds.is_known_not_halal(self.ds._norm_name(name))
+
+    def test_short_key_does_not_match_inside_other_names(self):
+        self.assertFalse(self.hit("Noon O Kabab Chicago"))
+        self.assertFalse(self.hit("Kabab House"))
+
+    def test_short_key_exact_or_prefix(self):
+        self.assertTrue(self.hit("Aba"))
+        self.assertTrue(self.hit("Aba Restaurant"))
+
+    def test_long_key_substring_both_directions(self):
+        self.assertTrue(self.hit("Giordano's"))            # name inside a longer key
+        self.assertTrue(self.hit("Brown's Chicken Skokie")) # key inside a longer name
+        self.assertTrue(self.hit("#Fries"))
+
+    def test_unrelated_names_pass(self):
+        self.assertFalse(self.hit("Burger Buz"))
+        self.assertFalse(self.hit("Sah El Nom"))
+
+
 class CsvImportSelectionTests(unittest.TestCase):
     """import_csv must never push an entire review queue to the live DB: with an
     `approved` column present only approved rows import; without it (plain
