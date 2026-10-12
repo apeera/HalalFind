@@ -561,3 +561,36 @@ class SocialResumeTests(unittest.TestCase):
             f.write('{"url": "https://t/3", "capt')   # crash mid-write
         self.assertEqual([p["url"] for p in self.ds.load_pending()],
                          ["https://t/1", "https://t/2"])
+
+
+class CsvImportSelectionTests(unittest.TestCase):
+    """import_csv must never push an entire review queue to the live DB: with an
+    `approved` column present only approved rows import; without it (plain
+    community CSV) every row does, as before."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.argv = ["import_csv.py"]
+        import import_csv as ic
+        cls.ic = ic
+
+    def test_review_queue_imports_only_approved(self):
+        rows = [{"name": "A", "approved": "yes"}, {"name": "", "approved": ""},
+                {"name": "B", "approved": "Y"}, {"name": "C", "approved": "no"}]
+        kept, has, skipped = self.ic.select_rows(rows, ["name", "approved"])
+        self.assertEqual([r["name"] for r in kept], ["A", "B"])
+        self.assertTrue(has); self.assertEqual(skipped, 2)
+
+    def test_plain_csv_imports_everything(self):
+        rows = [{"name": "A"}, {"name": "B"}]
+        kept, has, skipped = self.ic.select_rows(rows, ["name"])
+        self.assertEqual(len(kept), 2); self.assertFalse(has); self.assertEqual(skipped, 0)
+
+    def test_record_carries_place_id_source_and_csv_coords(self):
+        row = {"name": "Sah El Nom", "halal_status": "partial_halal", "place_id": "ChIJx",
+               "source_url": "https://tiktok.com/v/1", "notes": "reel claims halal"}
+        rec = self.ic.build_record(row, 41.9, -87.7)
+        self.assertEqual(rec["google_place_id"], "ChIJx")
+        self.assertIn("source: https://tiktok.com/v/1", rec["notes"])
+        self.assertEqual(self.ic._float("41.95"), 41.95)
+        self.assertIsNone(self.ic._float("")); self.assertIsNone(self.ic._float("nan"))

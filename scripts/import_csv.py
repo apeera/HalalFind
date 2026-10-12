@@ -30,6 +30,48 @@ SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
 VALID_HALAL_STATUSES = {"fully_halal", "partial_halal", "unverified"}
 VALID_PRICE_RANGES   = {"$", "$$", "$$$", "$$$$", ""}
+APPROVED_VALUES      = {"yes", "y", "true", "1", "x"}
+
+
+def _norm(n: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]", "", (n or "").lower())
+
+
+def select_rows(rows: list[dict], fieldnames: list[str]) -> tuple[list[dict], int, int]:
+    """Review-queue CSVs (social_discoveries.csv etc.) carry an `approved` column:
+    import ONLY rows a human marked approved, never the whole queue. Plain community
+    CSVs (template.csv) have no such column and import every row, as before.
+    Returns (selected, n_approved_marker_present, n_skipped)."""
+    if "approved" not in fieldnames:
+        return rows, 0, 0
+    kept = [r for r in rows if (r.get("approved") or "").strip().lower() in APPROVED_VALUES]
+    return kept, 1, len(rows) - len(kept)
+
+
+def existing_names() -> set[str]:
+    """Normalized names already in the DB, so a re-run never inserts a duplicate
+    (google_place_id is UNIQUE, but social leads don't always carry one)."""
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        return set()
+    try:
+        r = requests.get(f"{SUPABASE_URL}/rest/v1/restaurants",
+                         params={"select": "name", "limit": "10000"},
+                         headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}"},
+                         timeout=30)
+        r.raise_for_status()
+        return {_norm(x.get("name", "")) for x in r.json()}
+    except Exception as e:
+        print(f"  (could not fetch existing names for dedupe: {e})")
+        return set()
+
+
+def _float(v) -> Optional[float]:
+    try:
+        f = float(str(v).strip())
+        return f if f == f else None   # NaN guard
+    except (TypeError, ValueError):
+        return None
 
 TEMPLATE_CSV = """\
 name,address,halal_status,cuisine_type,halal_dishes,notes,phone,price_range
@@ -87,8 +129,13 @@ def build_record(row: dict, lat: Optional[float], lng: Optional[float]) -> dict:
         halal_dishes = []
 
     halal_status = row.get("halal_status", "unverified").strip().lower()
+    notes = row.get("notes", "").strip()
+    src = row.get("source_url", "").strip()
+    if src and src not in notes:
+        notes = f"{notes} | source: {src}" if notes else f"source: {src}"
 
     return {
+        "google_place_id":    row.get("place_id", "").strip() or None,
         "name":               row.get("name", "").strip(),
         "address":            row.get("address", "").strip() or None,
         "phone":              row.get("phone", "").strip() or None,
@@ -103,7 +150,7 @@ def build_record(row: dict, lat: Optional[float], lng: Optional[float]) -> dict:
         "price_range":        row.get("price_range", "").strip() or None,
         "verified_by":        "community",
         "confidence_score":   0.75 if halal_status == "fully_halal" else 0.6,
-        "notes":              row.get("notes", "").strip() or None,
+        "notes":              notes or None,
     }
 
 
@@ -156,9 +203,29 @@ def main():
 
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or []
         rows = list(reader)
 
-    # Validate all rows first
+    rows, has_approved, n_skipped = select_rows(rows, fieldnames)
+    if has_approved:
+        print(f"Review-queue CSV: {len(rows)} rows marked approved, {n_skipped} not approved (skipped).")
+        if not rows:
+            print("Nothing to import — set approved=yes on the rows you want, then re-run.")
+            sys.exit(1)
+
+    # Drop rows whose name is already in the DB (re-running a review queue is normal).
+    known = existing_names()
+    if known:
+        before = len(rows)
+        dupes = [r for r in rows if _norm(r.get("name", "")) in known]
+        rows = [r for r in rows if _norm(r.get("name", "")) not in known]
+        if dupes:
+            print(f"Already in DB (skipped): " + ", ".join(r.get("name", "").strip() for r in dupes))
+        if not rows:
+            print(f"All {before} approved rows are already in the DB — nothing to import.")
+            return
+
+    # Validate the rows that will actually be imported
     all_errors = []
     for i, row in enumerate(rows, start=2):
         all_errors.extend(validate_row(row, i))
@@ -177,8 +244,10 @@ def main():
         address = row.get("address", "").strip()
         print(f"  [{i}/{len(rows)}] {name}", end="", flush=True)
 
-        lat, lng = None, None
-        if address:
+        lat, lng = _float(row.get("latitude")), _float(row.get("longitude"))
+        if lat is not None and lng is not None:
+            print(f" → {lat:.4f}, {lng:.4f} (from CSV)")
+        elif address:
             coords = geocode(address)
             if coords:
                 lat, lng = coords
