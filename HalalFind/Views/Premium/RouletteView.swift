@@ -41,7 +41,7 @@ struct SurpriseMeView: View {
     }
 
     private var sparkleIcon: some View {
-        Image(systemName: "sparkles")
+        Image(systemName: "dice.fill")
             .font(.system(size: 72))
             .foregroundStyle(.hfHidden)
             .rotationEffect(.degrees(iconRotation))
@@ -134,7 +134,7 @@ struct SurpriseMeView: View {
 
     private var surpriseButton: some View {
         Button(action: { pick(animated: true) }) {
-            Label(picked == nil ? "Surprise Me" : "Try Another", systemImage: "sparkles")
+            Label(picked == nil ? "Surprise Me" : "Try Another", systemImage: "dice.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)

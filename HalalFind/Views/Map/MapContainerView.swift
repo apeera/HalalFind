@@ -5,6 +5,7 @@ struct MapContainerView: View {
     @Environment(RestaurantStore.self) private var store
     @Environment(LocationService.self) private var locationService
     @Binding var showHalalCheck: Bool
+    @Binding var showFindMyMeal: Bool
     @Binding var showSurpriseMe: Bool
     @State private var selectedRestaurant: Restaurant?
     @State private var showLegend = false
@@ -134,9 +135,10 @@ struct MapContainerView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            // Surprise Me floating button — hidden while a card is up.
+            // Find My Meal + Surprise Me floating buttons — hidden while a card is up.
             if selectedRestaurant == nil {
-                SurpriseMeFAB { showSurpriseMe = true }
+                DiscoverFABs(findMeal: { showFindMyMeal = true },
+                             surprise: { showSurpriseMe = true })
                     .padding(.trailing, 16)
                     .padding(.bottom, 16)
                     .transition(.opacity)

@@ -52,7 +52,8 @@ struct RestaurantListView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            SurpriseMeFAB { showSurpriseMe = true }
+            DiscoverFABs(findMeal: { showFindMyMeal = true },
+                         surprise: { showSurpriseMe = true })
                 .padding(.trailing, 16)
                 .padding(.bottom, 16)
         }
