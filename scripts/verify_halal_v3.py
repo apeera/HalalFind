@@ -181,7 +181,11 @@ def needs_refutation(facts):
 def decide(facts, refute, name=""):
     if not facts:
         return "call", "no facts"
-    pork = not _none(facts.get("pork_item")) or facts.get("whole_menu_halal") == "no"
+    pork_item = not _none(facts.get("pork_item"))
+    pork = pork_item or facts.get("whole_menu_halal") == "no"
+    # Why the listing can't be fully halal — named precisely so the call sheet
+    # doesn't say "pork present" when no pork item was actually found.
+    not_whole = "pork present" if pork_item else "menu not fully halal (no pork item found)"
     has_item = not _none(facts.get("halal_item"))
     has_quote = not _none(facts.get("halal_quote"))
     ev = facts.get("evidence", "none")
@@ -207,7 +211,7 @@ def decide(facts, refute, name=""):
     if not grounded_halal:
         status, why = (("reject" if pork else "call"), f"no grounded halal item (item={facts.get('halal_item')}, ev={ev})")
     elif pork:
-        status, why = "partial_halal", f"pork present + grounded halal item ({facts.get('halal_item')}, ev={ev})"
+        status, why = "partial_halal", f"{not_whole} + grounded halal item ({facts.get('halal_item')}, ev={ev})"
     elif whole and (strong or (safe_cuisine and has_item)):
         status, why = "fully_halal", f"no pork, whole-menu halal ({cuisine}, ev={ev})"
     else:

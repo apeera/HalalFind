@@ -15,9 +15,11 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             // Map — home. Carries the pinned "Is this place halal?" bar (the #1
-            // job) and the Surprise Me floating button.
+            // job) and the Find My Meal + Surprise Me floating buttons.
             NavigationStack {
-                MapContainerView(showHalalCheck: $showHalalCheck, showSurpriseMe: $showSurpriseMe)
+                MapContainerView(showHalalCheck: $showHalalCheck,
+                                 showFindMyMeal: $showFindMyMeal,
+                                 showSurpriseMe: $showSurpriseMe)
                     .navigationTitle("Bismillah Eats")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { discoverToolbar }
@@ -88,7 +90,7 @@ struct ContentView: View {
                 .presentationDragIndicator(.visible)
         }
         // Surprise Me — demoted from a whole tab to a moment: the floating
-        // sparkle button on Map/List spins up a random pick.
+        // dice button on Map/List spins up a random pick.
         .sheet(isPresented: $showSurpriseMe) {
             SurpriseMeView()
                 .environment(store)
@@ -122,22 +124,39 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Surprise Me floating button (shared by Map + List)
+// MARK: - Floating action buttons (shared by Map + List)
 
-/// The sparkle FAB: one tap → a random pick from the current filters. Sits
-/// above the tab bar, hidden while a map card is open so it never collides.
-struct SurpriseMeFAB: View {
-    let action: () -> Void
+/// The two floating buttons above the tab bar. The big green sparkles button
+/// opens Find My Meal — the headline AI feature — because sparkles is what
+/// people read as "AI", and before 2026-10-12 it opened Surprise Me instead,
+/// which confused users and left Find My Meal unreachable from the Map tab.
+/// Surprise Me keeps a smaller dice button above it. Hidden on the map while
+/// a card is open so they never collide.
+struct DiscoverFABs: View {
+    let findMeal: () -> Void
+    let surprise: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(.hfHalal, in: Circle())
-                .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+        VStack(spacing: 12) {
+            Button(action: surprise) {
+                Image(systemName: "dice.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.hfHalal)
+                    .frame(width: 44, height: 44)
+                    .background(.regularMaterial, in: Circle())
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+            }
+            .accessibilityLabel("Surprise me — pick a random restaurant")
+
+            Button(action: findMeal) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(.hfHalal, in: Circle())
+                    .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+            }
+            .accessibilityLabel("Find My Meal — describe what you're craving")
         }
-        .accessibilityLabel("Surprise me — pick a random restaurant")
     }
 }
