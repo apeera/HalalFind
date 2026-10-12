@@ -40,6 +40,9 @@ Setup:
        python3 discover_social.py --limit 50
        python3 discover_social.py --tiktok-only --no-accounts --no-broad \
            --hashtags chicagozabiha,chicagofood   # re-run ONE chunk that timed out
+       python3 discover_social.py                 # after a BUDGET STOP: resumes the saved
+                                                  # unprocessed posts, no new scrape
+       python3 discover_social.py --fresh         # discard saved posts, scrape anew
 
 Recurring use: dedups against social_seen.txt, so scheduled re-runs only surface
 NEW posts. Cron example (daily 9am):
@@ -82,6 +85,11 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 OUTPUT_FILE = os.path.join(os.path.dirname(__file__), "social_discoveries.csv")
 # Checkpoint of post URLs already processed, so scheduled re-runs only surface new finds.
 SEEN_FILE = os.path.join(os.path.dirname(__file__), "social_seen.txt")
+# Scraped-but-unprocessed posts survive a budget stop here, so the next run
+# processes them WITHOUT paying Apify to scrape the same posts again
+# (2026-10-12: a $15-capped run scraped 329 posts for ~$11 of Apify and
+# processed 66 before the cap; the other 263 would have cost a second scrape).
+PENDING_FILE = os.path.join(os.path.dirname(__file__), "social_posts_pending.jsonl")
 # Places previously confirmed NOT halal. When discovery resurfaces one, we DON'T drop
 # it — we flag it for re-check, because the status may have changed (new ownership,
 # new supplier, etc.). The bb.q Chicken Lincoln Park case.
@@ -105,6 +113,35 @@ def load_seen_urls() -> set:
 def mark_seen(url: str):
     with open(SEEN_FILE, "a") as f:
         f.write(f"{url}\n")
+
+
+def save_pending(posts: list) -> None:
+    """Atomically write the posts still to be processed (empty list = remove file)."""
+    if not posts:
+        if os.path.exists(PENDING_FILE):
+            os.remove(PENDING_FILE)
+        return
+    tmp = PENDING_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        for post in posts:
+            f.write(json.dumps(post, ensure_ascii=False, default=str) + "\n")
+    os.replace(tmp, PENDING_FILE)
+
+
+def load_pending() -> list:
+    if not os.path.exists(PENDING_FILE):
+        return []
+    posts = []
+    with open(PENDING_FILE) as f:
+        for ln in f:
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                posts.append(json.loads(ln))
+            except json.JSONDecodeError:
+                continue   # a torn line from a crash mid-write: drop it, keep the rest
+    return posts
 
 
 def _norm_name(n: str) -> str:
@@ -1084,8 +1121,25 @@ def main():
     instagram_tags = only_tags if only_tags else active_tags(INSTAGRAM_HASHTAGS)
     posts = []
     budget_stopped = False   # any budget stop → exit 3 so refresh_data.py shows ⚠️, not ✅
+    # Resume: if the last run was cut off by the budget cap after scraping, its
+    # unprocessed posts are on disk. Process THOSE first and skip the (paid) scrape;
+    # the next run after this one completes scrapes fresh as usual. --fresh ignores
+    # the file (and deletes it) to force a new scrape.
+    resumed = False
+    if "--fresh" in sys.argv:
+        save_pending([])
+    else:
+        pending = load_pending()
+        if pending:
+            posts = pending
+            resumed = True
+            since_days = None   # already date-filtered when they were scraped
+            print(f"\n  RESUMING {len(posts)} unprocessed posts saved by the last run "
+                  f"(no Apify scrape; pass --fresh to scrape instead).")
     try:
-        if tiktok_only or not only:
+        if resumed:
+            pass
+        elif tiktok_only or not only:
             posts += scrape_tiktok(tiktok_tags, per_tag)
             if not no_accounts:
                 posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
@@ -1115,6 +1169,8 @@ def main():
               f"({len(posts) - len(kept)} older, dropped).")
         posts = kept
 
+    if not resumed:
+        save_pending(posts)   # checkpoint: a budget stop below must not waste this scrape
     print(f"\nCollected {len(posts)} public posts{' (DEEP backfill)' if deep else ''}. Processing...\n")
 
     # Recurring-run dedup: skip posts we've already processed in past runs so a
@@ -1136,9 +1192,14 @@ def main():
         try:
             result = process_post(post, use_llm, audio=audio, verify=verify)
         except budget.BudgetExceeded as e:
-            # Post NOT marked seen — it is re-processed on the next (funded) run.
+            # Post NOT marked seen — it is re-processed on the next (funded) run,
+            # from the pending file, without re-scraping.
             budget_stopped = True
+            remaining = [q for q in posts[i:] if not (q.get("url") and q.get("url") in seen)]
+            save_pending(remaining)
             print(f"\nBUDGET STOP after {i} posts: {e}")
+            print(f"  {len(remaining)} unprocessed posts saved to {os.path.basename(PENDING_FILE)} — "
+                  f"re-run to continue WITHOUT a new Apify scrape.")
             break
         if url:
             mark_seen(url)        # checkpoint every processed post (any outcome)
@@ -1148,6 +1209,9 @@ def main():
             print(f"  [{i+1}/{len(posts)}] {result['name'] or '???'} → {tag} (conf {result['confidence']})")
             append_csv_row(result)   # incremental append — survives interruption
             new_rows.append(result)
+
+    if not budget_stopped:
+        save_pending([])   # whole batch processed — next run scrapes fresh
 
     if skipped:
         print(f"\nSkipped {skipped} already-seen posts (from past runs).")
