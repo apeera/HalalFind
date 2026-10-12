@@ -38,6 +38,8 @@ Setup:
        python3 discover_social.py --tiktok-only
        python3 discover_social.py --no-audio      # text only (faster, cheaper)
        python3 discover_social.py --limit 50
+       python3 discover_social.py --tiktok-only --no-accounts --no-broad \
+           --hashtags chicagozabiha,chicagofood   # re-run ONE chunk that timed out
 
 Recurring use: dedups against social_seen.txt, so scheduled re-runs only surface
 NEW posts. Cron example (daily 9am):
@@ -1068,17 +1070,29 @@ def main():
     only = facebook_only or tiktok_only or instagram_only
     no_accounts = "--no-accounts" in sys.argv   # skip creator-account pulls
     no_broad = "--no-broad" in sys.argv         # skip the broad #halal+#chicago scan
+    # --hashtags a,b,c: scan ONLY these tags (both platforms unless --tiktok-only /
+    # --instagram-only). For re-running one chunk that timed out on Apify without
+    # paying to re-scan every other tag. Bypasses active_tags() rotation.
+    only_tags = None
+    if "--hashtags" in sys.argv:
+        try:
+            only_tags = [t.strip().lstrip("#") for t in
+                         sys.argv[sys.argv.index("--hashtags") + 1].split(",") if t.strip()]
+        except IndexError:
+            sys.exit("--hashtags needs a comma-separated list, e.g. --hashtags chicagozabiha,chicagofood")
+    tiktok_tags = only_tags if only_tags else active_tags(TIKTOK_HASHTAGS)
+    instagram_tags = only_tags if only_tags else active_tags(INSTAGRAM_HASHTAGS)
     posts = []
     budget_stopped = False   # any budget stop → exit 3 so refresh_data.py shows ⚠️, not ✅
     try:
         if tiktok_only or not only:
-            posts += scrape_tiktok(active_tags(TIKTOK_HASHTAGS), per_tag)
+            posts += scrape_tiktok(tiktok_tags, per_tag)
             if not no_accounts:
                 posts += scrape_tiktok_accounts(TIKTOK_ACCOUNTS, per_tag)
             if not no_broad:
                 posts += scrape_broad_and("tiktok", per_tag)
         if instagram_only or not only:
-            posts += scrape_instagram(active_tags(INSTAGRAM_HASHTAGS), per_tag)
+            posts += scrape_instagram(instagram_tags, per_tag)
             if not no_accounts:
                 posts += scrape_instagram_accounts(INSTAGRAM_ACCOUNTS, per_tag)
             if not no_broad:
