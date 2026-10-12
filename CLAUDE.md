@@ -111,6 +111,7 @@ scripts/
   verify_new_listings.py      # Zero-FP verifier over new unverified rows — publishes grounded verdicts only, rest → call sheet
   reverify_stale.py           # Opt-in freshness pass over old published verdicts (refresh_data --stale-days N)
   budget.py                   # Shared spend ledger — EVERY paid script charges it; hard cap enforced across steps
+  run_social_capped.py        # One discover_social.py run under a fresh budget window: `python3 run_social_capped.py 10.0 <discover_social args>`; reconciles Apify to billed truth after. Use for targeted re-scrapes (--hashtags) outside refresh_data.py
 docs/
   privacy-policy.md           # Privacy policy draft — fill in 4 placeholders before publishing
 ```

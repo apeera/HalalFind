@@ -161,6 +161,26 @@ def load_known_not_halal() -> set:
 
 
 KNOWN_NOT_HALAL = load_known_not_halal()
+# Substring matching only for keys long enough to be distinctive. Short names like
+# "Aba" (→ "aba") are substrings of unrelated names ("noonokabab…") and produced
+# false recheck_was_not_halal flags; exact matches always count.
+_MIN_SUBSTRING_KEY = 8
+
+
+def is_known_not_halal(norm_name: str) -> bool:
+    for k in KNOWN_NOT_HALAL:
+        if not k:
+            continue
+        if k == norm_name:
+            return True
+        if len(k) >= _MIN_SUBSTRING_KEY and k in norm_name:
+            return True
+        if len(norm_name) >= _MIN_SUBSTRING_KEY and norm_name in k:
+            return True
+        # Short key: only a prefix counts ("aba" ~ "abarestaurant", not "noonokabab").
+        if len(k) < _MIN_SUBSTRING_KEY and norm_name.startswith(k):
+            return True
+    return False
 
 
 def ensure_csv_header():
@@ -1034,7 +1054,7 @@ def process_post(post: dict, use_llm: bool, audio: bool = True, verify: bool = F
     note = ""
     cand_name = resolved["resolved_name"] if resolved else (candidates[0] if candidates else "")
     cn = _norm_name(cand_name)
-    if cn and any(k and (k in cn or cn in k) for k in KNOWN_NOT_HALAL):
+    if cn and is_known_not_halal(cn):
         flag = "recheck_was_not_halal"
         note = "PREVIOUSLY logged NOT halal — surfaced again on social; re-verify, status may have changed."
 
