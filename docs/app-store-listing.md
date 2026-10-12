@@ -65,6 +65,21 @@ Know a halal spot we're missing? Submit it in the app - we check every tip.
 
 ---
 
+## What's New  (version notes — for 1.0.2, build 15, prepared 2026-10-12)
+Paste into App Store Connect > version 1.0.2 > What's New in This Version. Plain dashes only (founder style rule). Covers everything since the live 1.0, because 1.0.1 never released.
+
+```
+Now 400 verified halal spots across Chicagoland, with new finds every week.
+
+- Permanently closed places no longer show up on the map or in search
+- The cuisine filter now lists the cuisines we actually have
+- Swipe right on any list row to save it
+- A new Find My Meal button on the map - tell us your craving, get halal picks
+- Surprise Me is now the dice button above it
+- Map controls no longer overlap the search bar, and the locate-me button steps aside when location is off
+- A clear banner with a Settings shortcut when location access is off
+```
+
 ## What's New  (version notes — for 1.0)
 Welcome to Bismillah Eats! 390+ verified halal restaurants across Chicago, including hidden-halal spots no other app surfaces. Map, filters, favorites, and AI meal picks. Found a place we're missing? Submit it - we verify every tip.
 
