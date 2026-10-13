@@ -65,6 +65,14 @@ Know a halal spot we're missing? Submit it in the app - we check every tip.
 
 ---
 
+## What's New  (version notes — for 1.0.3, build 16, prepared 2026-10-13)
+1.0.2 (15) was approved and released 2026-10-12 evening, so the two map fixes merged afterward ship as 1.0.3. Plain dashes only.
+
+```
+- The map's color key now sits clear of the Apple Maps logo
+- Removed the duplicate info button; tap the color key to see what the colors mean
+```
+
 ## What's New  (version notes — for 1.0.2, build 15, prepared 2026-10-12)
 Paste into App Store Connect > version 1.0.2 > What's New in This Version. Plain dashes only (founder style rule). Covers everything since the live 1.0, because 1.0.1 never released.
 
