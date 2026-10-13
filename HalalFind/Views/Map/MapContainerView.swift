@@ -124,7 +124,10 @@ struct MapContainerView: View {
             if selectedRestaurant == nil {
                 CompactLegend { showLegend = true }
                     .padding(.leading, 12)
-                    .padding(.bottom, 12)
+                    // Sit ABOVE MapKit's " Maps" logo + "Legal" link, which live
+                    // in this corner and must stay visible (required attribution;
+                    // App Review rejects builds that cover it).
+                    .padding(.bottom, 40)
                     .transition(.opacity)
             }
         }
