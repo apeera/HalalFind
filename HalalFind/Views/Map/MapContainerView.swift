@@ -59,10 +59,10 @@ struct MapContainerView: View {
         .mapControls {
             MapScaleView()
         }
-        // Top-right control column. This overlay is applied BEFORE the top
-        // safeAreaInset below, so SwiftUI lays it out inside the remaining safe
-        // area: it always starts just under the search bar and whatever banners
-        // are showing, instead of at a fixed offset that the banners overrun.
+        // Top-right control column (locate-me + compass). This overlay is applied
+        // BEFORE the top safeAreaInset below, so SwiftUI lays it out inside the
+        // remaining safe area: it always starts just under the search bar and
+        // whatever banners are showing, instead of at a fixed offset.
         .overlay(alignment: .topTrailing) {
             VStack(spacing: 8) {
                 // MapKit's locate-me button spins forever while it waits for a
@@ -77,15 +77,9 @@ struct MapContainerView: View {
                         .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
                 }
                 MapCompass(scope: mapScope)
-                Button { showLegend = true } label: {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .background(.regularMaterial, in: Circle())
-                        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
-                }
-                .accessibilityLabel("What the colors mean")
+                // No info button here: the always-visible color key at the
+                // bottom-left (CompactLegend) opens the same legend sheet, and
+                // having both was a redundant second entry point.
             }
             .padding(.trailing, 12)
             .padding(.top, 8)
